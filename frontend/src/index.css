@@ -1,6 +1,88 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+/* ========================================================================== */
+/* SOVEREIGN DESIGN TOKENS — ZAMEENAI NATIONAL LAND ACQUISITION GRID          */
+/* ========================================================================== */
+
+:root {
+  --sovereign-950: #050B14;
+  --sovereign-900: #08111E;
+  --sovereign-850: #0D192B;
+  --sovereign-800: #13233B;
+  --sovereign-700: #1E3557;
+  --paper-50: #FAF9F6;
+  --paper-100: #F4F2EC;
+  --paper-200: #E7E3D8;
+}
+
+body {
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--paper-50);
+  color: #0F172A;
+  overflow-x: clip;
+}
+
+body.high-contrast {
+  filter: contrast(1.18);
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural Coordinate Grid Overlay */
+.cadastral-grid-dark {
+  background-size: 44px 44px;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.065) 1px, transparent 1px);
+}
+
+.cadastral-grid-light {
+  background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+
+/* Interactive Parcel Polygon */
+.parcel-poly {
+  cursor: pointer;
+}
+
+/* Modal & Drawer Visibility States */
+.modal-backdrop {
+  display: none;
+}
+.modal-backdrop.open {
+  display: flex;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #08111E;
+}
+::-webkit-scrollbar-thumb {
+  background: #1E3557;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #059669;
+}
+
 /* ========================================================================== */
 /* DESIGN TOKENS — single source of truth for the Citizen Portal               */
 /* Tailwind v4 @theme: generates bg-portal-*, text-portal-*, border-portal-*  */
