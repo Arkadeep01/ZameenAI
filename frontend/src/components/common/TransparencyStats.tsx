@@ -1,108 +1,112 @@
 import React from 'react';
 import { TRANSPARENCY_KPIS } from '../../utils/portalData';
 import { Language } from '../../utils/types';
-import { CheckCircle, ShieldCheck, ArrowUpRight } from 'lucide-react';
+import {
+  FileCheck2,
+  IndianRupee,
+  Compass,
+  ShieldCheck,
+  ShieldAlert,
+  ArrowRight,
+} from 'lucide-react';
 
 interface TransparencyStatsProps {
   lang: Language;
   onOpenCitizenModal: () => void;
 }
 
+const KPI_ICONS: Record<string, React.ReactNode> = {
+  'area-notified': <FileCheck2 className="w-4 h-4 text-blue-600" />,
+  'comp-disbursed': <IndianRupee className="w-4 h-4 text-emerald-600" />,
+  'cases-resolved': <Compass className="w-4 h-4 text-indigo-600" />,
+  'sync-rate': <ShieldCheck className="w-4 h-4 text-amber-600" />,
+};
+
+const KPI_COLORS: Record<string, string> = {
+  'area-notified': 'blue',
+  'comp-disbursed': 'emerald',
+  'cases-resolved': 'indigo',
+  'sync-rate': 'amber',
+};
+
 export default function TransparencyStats({ lang, onOpenCitizenModal }: TransparencyStatsProps) {
   const isHi = lang === 'hi';
   const isBn = lang === 'bn';
 
-  const getValueColor = (idx: number) => {
-    switch (idx) {
-      case 0:
-      case 1:
-        return 'text-[#003366]';
-      case 2:
-        return 'text-[#138808]';
-      case 3:
-      default:
-        return 'text-orange-500';
-    }
-  };
-
   return (
-    <section id="transparency-stats" className="py-12 md:py-14 bg-white border-b border-slate-200 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative">
-        {/* Strip Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-5 border-b border-slate-100 gap-4">
+    <section id="transparency-stats" className="py-16 lg:py-20 px-4 sm:px-6 lg:px-10 bg-white">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <span className="text-xs font-bold text-orange-500 uppercase tracking-widest block mb-1">
-              {isHi ? 'राष्ट्रीय सूचकांक' : isBn ? 'জাতীয় সূচক' : 'Live Analytics'}
+            <span className="text-xs font-mono font-semibold uppercase tracking-widest text-blue-700">
+              Live Telemetry Feed
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight">
-              {isHi ? 'भूमि अधिग्रहण वास्तविक समय संकेतक' : isBn ? 'জাতীয় স্বচ্ছতা ও প্রভাব মেট্রিক্স' : 'National Transparency & Impact Metrics'}
+            <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 mt-1">
+              National Transparency &amp; Impact Metrics
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-slate-500">
+            <p className="text-slate-600 text-sm mt-1">
               {isHi
-                ? 'पीएफएमएस, राज्य भू-अभिलेख और राष्ट्रीय जीआईएस ग्रिड से स्वचालित रूप से समन्वित।'
+                ? 'केंद्रीय पीएफएमएस ट्रेजरी, राज्य भू-अभिलेख रजिस्ट्रियों और इसरो भूवन जीआईएस सर्वरों से सीधे सिंक्रोनाइज़्ड।'
                 : isBn
-                ? 'সেন্ট্রাল পিএফএমএস ট্রেজারি, রাজ্য ভূমি রেজিস্ট্রি এবং ভূনকশা জিআইএস সার্ভারের সাথে সরাসরি সিঙ্ক্রোনাইজড।'
-                : 'Directly synchronized with Central PFMS Treasury, State Land Registries, and Bhunaksha GIS servers.'}
+                ? 'সেন্ট্রাল পিএফএমএস ট্রেজারি, রাজ্য ভূমি রেজিস্ট্রি এবং ইসরো ভূভান জিআইএস সার্ভারের সাথে সরাসরি সিঙ্ক্রোনাইজড।'
+                : 'Directly synchronized with Central PFMS Treasury, State Land Registries, and ISRO Bhuvan GIS servers.'}
             </p>
           </div>
-
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>{isHi ? 'डेटा लाइव अपडेट: 24 घंटे सक्रिय' : isBn ? 'ডেটা লাইভ আপডেট: ২৪ ঘণ্টা সক্রিয়' : 'Central Server Live Synced'}</span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-semibold self-start">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>Central Server: Live Synced</span>
           </div>
         </div>
 
-        {/* 4 KPIs Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {TRANSPARENCY_KPIS.map((kpi, idx) => (
-            <div
-              key={kpi.id}
-              className="bg-slate-50/70 rounded-xl p-5 border border-slate-200 hover:border-slate-300 hover:shadow-xs transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                  <span className="uppercase tracking-wider font-bold text-[10px]">
-                    {isHi ? kpi.unitHi : isBn ? kpi.unitBn : kpi.unit}
-                  </span>
-                  <CheckCircle className="w-4 h-4 text-emerald-600" />
+        {/* 4 Tabular-Numeral Impact Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          {TRANSPARENCY_KPIS.map((kpi, idx) => {
+            const color = KPI_COLORS[kpi.id];
+            return (
+              <div
+                key={kpi.id}
+                className="p-6 rounded-2xl bg-paper-50 border border-paper-200"
+              >
+                <div className="flex items-center justify-between text-xs font-mono text-slate-500 mb-2">
+                  <span>{isHi ? kpi.unitHi : isBn ? kpi.unitBn : kpi.unit}</span>
+                  {KPI_ICONS[kpi.id]}
                 </div>
-                <div className={`text-3xl sm:text-4xl font-black tracking-tight font-mono ${getValueColor(idx)}`}>
+                <div className={`font-display font-extrabold text-3xl sm:text-4xl text-${color}-700 font-mono`}>
                   {kpi.value}
                 </div>
-                <h3 className="text-xs sm:text-sm font-bold text-slate-800 mt-1.5 leading-snug">
-                  {isHi ? kpi.labelHi : isBn ? kpi.labelBn : kpi.label}
-                </h3>
+                <p className={`text-xs text-slate-600 mt-2`}>
+                  {isHi ? kpi.subtextHi : isBn ? kpi.subtextBn : kpi.subtext}
+                </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 text-[11px] text-slate-500 leading-relaxed">
-                {isHi ? kpi.subtextHi : isBn ? kpi.subtextBn : kpi.subtext}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* Real-time statutory assurance bar */}
-        <div className="mt-8 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="w-6 h-6 text-[#003366] shrink-0" />
+        {/* Citizen Verification Callout Banner */}
+        <div className="p-6 sm:p-7 rounded-2xl bg-gradient-to-r from-sovereign-900 via-sovereign-850 to-sovereign-900 text-white border border-slate-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-xl">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shrink-0">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
             <div>
-              <span className="font-bold text-slate-800 block">
-                {isHi ? '100% प्रत्यक्ष लाभ अंतरण (DBT) गारंटी' : isBn ? '১০০% ডাইরেক্ট বেনিফিট ট্রান্সফার (ডিবিটি) গ্যারান্টি' : 'Zero Leakage Direct Benefit Transfer (DBT) Guarantee'}
-              </span>
-              <span className="text-slate-500 text-[11px]">
+              <h3 className="font-display font-bold text-lg text-white">
+                Zero-Leakage Direct Benefit Transfer (DBT) Guarantee
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1">
                 {isHi
-                  ? 'सभी मुआवजा भुगतान भारतीय रिजर्व बैंक एवं पीएफएमएस के माध्यम से सीधे भू-स्वामी के बैंक खाते में जमा होते हैं।'
+                  ? 'सभी भूमि क्षतिपूर्ति पुरस्कार इलेक्ट्रॉनिक रूप से आरबीआई और पीएफएमएस के माध्यम से सत्यापित भूमि मालिक बैंक खातों में सीधे वितरित किए जाते हैं। अपना खसरा स्थिति कभी भी सत्यापित करें।'
                   : isBn
-                  ? 'সব ক্ষতিপূরণ বিতরণ RBI এবং PFMS-এর মাধ্যমে সরাসরি যাচাইকৃত ভূমালিকের ব্যাংক অ্যাকাউন্টে ইলেক্ট্রনিকভাবে করা হয়।'
-                  : 'All land compensation awards are disbursed electronically through RBI & PFMS directly into the verified landowner bank accounts.'}
-              </span>
+                  ? 'সমস্ত ভূমি ক্ষতিপূরণ অওয়ার্ড ইলেকট্রনিকভাবে আরবিআই এবং পিএফএমএস-এর মাধ্যমে যাচাইকৃত ভূমিমালিকের ব্যাংক অ্যাকাউন্টে সরাসরি বিতরণ করা হয়। اپন খসরা standing যাচাই করুন।'
+                  : 'All land compensation awards are disbursed electronically through RBI & PFMS directly into verified landowner bank accounts. Verify your Khasra status anytime.'}
+              </p>
             </div>
           </div>
           <button
             onClick={onOpenCitizenModal}
-            className="shrink-0 px-4 py-2 rounded bg-[#003366] hover:bg-blue-900 text-white font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-sovereign-950 font-bold text-xs sm:text-sm inline-flex items-center gap-2 shrink-0 shadow-lg"
           >
-            <span>{isHi ? 'मेरी मुआवजा राशि जांचें' : isBn ? 'আমার ক্ষতিপূরণ যাচাই করুন' : 'Verify My Land Award'}</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>{isHi ? 'मेरी भूमि पुरस्कार सत्यापित करें' : isBn ? 'আমার ভূমি পুরস্কার যাচাই করুন' : 'Verify My Land Award'}</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>

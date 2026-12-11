@@ -1,138 +1,158 @@
 import React from 'react';
-import { PROBLEM_SOLUTION_STEPS } from '../../utils//portalData';
+import { PROBLEM_SOLUTION_STEPS } from '../../utils/portalData';
 import { Language } from '../../utils/types';
-import { Layers, Cpu, LayoutDashboard, ArrowRight, AlertTriangle, Sparkles, CheckCircle2 } from 'lucide-react';
+import {
+  FileWarning,
+  BrainCircuit,
+  LayoutDashboard,
+  ArrowRight,
+  Check,
+  XCircle,
+  CheckCircle2,
+} from 'lucide.react';
 
 interface ProblemToSolutionProps {
   lang: Language;
 }
 
+const STAGE_CONFIG: Record<string, { icon: React.ReactNode; bg: string; border: string; text: string; titleColor: string; listColor: string; borderBottom: string }> = {
+  '01': {
+    icon: <FileWarning className="w-5 h-5" />,
+    bg: 'bg-rose-50',
+    border: 'border-rose-200',
+    text: 'text-rose-600',
+    titleColor: 'text-slate-900',
+    listColor: 'text-slate-600',
+    borderBottom: 'border-slate-100',
+  },
+  '02': {
+    icon: <BrainCircuit className="w-5 h-5" />,
+    bg: 'bg-sovereign-900',
+    border: 'border-2 border-blue-500/60',
+    text: 'text-blue-300 border-blue-400/40 bg-blue-500/20',
+    titleColor: 'text-white',
+    listColor: 'text-slate-300',
+    borderBottom: 'border-slate-800',
+  },
+  '03': {
+    icon: <LayoutDashboard className="w-5 h-5" />,
+    bg: 'bg-emerald-50',
+    border: 'border-emerald-200',
+    text: 'text-emerald-600',
+    titleColor: 'text-slate-900',
+    listColor: 'text-slate-600',
+    borderBottom: 'border-slate-100',
+  },
+};
+
+const STAGE_META: Record<string, { badge: string; sub: string; icon: React.ReactNode; accentColor: string }> = {
+  '01': {
+    badge: 'STEP 01 • LEGACY BURDEN',
+    sub: 'Avg. Acquisition Cycle: 28+ Months',
+    icon: <ArrowRight className="w-4 h-4" />,
+    accentColor: 'text-rose-700',
+  },
+  '02': {
+    badge: 'STEP 02 • ZAMEENAI CORE',
+    sub: '99.4% Extraction F1 • 1.1m GIS Accuracy',
+    icon: <ArrowRight className="w-4 h-4" />,
+    accentColor: 'text-sky-300',
+  },
+  '03': {
+    badge: 'STEP 03 • UNIFIED COMMAND',
+    sub: '52% Faster Statutory Turnaround',
+    icon: <Check className="w-4 h-4" />,
+    accentColor: 'text-emerald-700',
+  },
+};
+
 export default function ProblemToSolution({ lang }: ProblemToSolutionProps) {
   const isHi = lang === 'hi';
   const isBn = lang === 'bn';
 
-  const getStepIcon = (iconName: string, idx: number) => {
-    switch (idx) {
-      case 0:
-        return <Layers className="w-4 h-4 text-red-600" />;
-      case 1:
-        return <Cpu className="w-4 h-4 text-[#003366]" />;
-      case 2:
-        return <LayoutDashboard className="w-4 h-4 text-[#138808]" />;
-      default:
-        return <Sparkles className="w-4 h-4 text-slate-600" />;
-    }
-  };
-
-  const getBadgeIcon = (idx: number) => {
-    if (idx === 0) return <AlertTriangle className="w-3.5 h-3.5 text-red-600" />;
-    if (idx === 1) return <Sparkles className="w-3.5 h-3.5 text-[#003366]" />;
-    return <CheckCircle2 className="w-3.5 h-3.5 text-[#138808]" />;
-  };
-
   return (
-    <section id="problem-solution" className="py-12 md:py-16 bg-slate-50/60 border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200/80 text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">
-            <span>{isHi ? 'प्रक्रियात्मक परिवर्तन' : isBn ? 'প্রক্রিয়াগত পরিবর্তন' : 'The Strategic Paradigm Shift'}</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            {isHi
-              ? 'अव्यवस्थित अभिलेखों से एकीकृत डिजिटल सुशासन तक'
-              : isBn
-              ? 'খণ্ডিত রেকর্ড থেকে یکকৃত জাতীয় গ্রিড পর্যন্ত'
-              : 'From Fragmented Records to a Unified National Grid'}
+    <section id="paradigm" className="py-16 lg:py-20 px-4 sm:px-6 lg:px-10 cadastral-grid-light border-b border-paper-200">
+      <div className="max-w-7xl mx-auto">
+        <div className="max-w-3xl mx-auto text-center mb-12">
+          <span className="inline-block px-3 py-1 rounded-full bg-emerald-900/10 text-emerald-800 font-mono text-xs font-semibold mb-3">
+            The Strategic Paradigm Shift
+          </span>
+          <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-slate-900">
+            From Fragmented Revenue Silos to a Unified Sovereign Grid
           </h2>
-          <p className="mt-2 text-sm sm:text-base text-slate-600">
+          <p className="text-slate-600 text-sm sm:text-base mt-3 leading-relaxed">
             {isHi
-              ? 'पारंपरिक कागजी राजस्व जटिलताओं को अत्याधुनिक एआई एवं स्थानिक मानचित्रण द्वारा पारदर्शी जन-हितैषी प्रणाली में रूपांतरण।'
+              ? 'ज़मीन एआई सदियों पुरानी प्रांतीय राजस्व लेज़रों को न्यूरल एआई पार्सिंग, उपग्रह सीमा सत्यापन और वैधानिक आरएफसीटीएलएआरआर निर्णय समर्थन से जोड़ता है।'
               : isBn
-              ? 'নিউরেল এআই পার্সিং, জিওস্পেশিয়াল সিঙ্ক্রোনাইজেশন এবং পারদর্শী নাগরিক বিতরণের মাধ্যমে শতাব্দী পুরনো রাজस्व জটিলতাগুলো পাট করা।'
-              : 'How ZameenAI bridges centuries-old revenue complexities with neural AI parsing, geospatial synchronization, and transparent citizen payout.'}
+              ? 'জামিন এআই শতাধিক বছর পúrনো প্রদ territoriale রাজस्व লেজারকে নিউরাল এআই পার্সিং, উপগ্রহ সীমা যাচাইকরণ এবং বৈधानিক আরএফসিটিএলএআরআর সিদ্ধান্ত-Sahayak থেকে 연결 করে।'
+              : 'ZAMEENAI bridges centuries-old vernacular revenue ledgers with neural AI parsing, satellite boundary validation, and statutory RFCTLARR decision support.'}
           </p>
         </div>
 
-        {/* 3-Column Progression Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
+        {/* Progression Ruler */}
+        <div className="hidden lg:flex items-center justify-between max-w-4xl mx-auto mb-8 px-12">
+          {[
+            { step: '01', label: 'LEGACY BOTTLENECK', color: 'text-rose-700', dot: 'bg-rose-600' },
+            { step: '02', label: 'ZAMEENAI ENGINE', color: 'text-blue-700', dot: 'bg-blue-600' },
+            { step: '03', label: 'UNIFIED GOVERNANCE', color: 'text-emerald-700', dot: 'bg-emerald-600' },
+          ].map((item, idx) => (
+            <React.Fragment key={item.step}>
+              <div className="flex items-center gap-2 text-xs font-mono font-semibold">
+                <span className={`w-3 h-3 rounded-full ${item.dot}`} />
+                <span className={item.color}>{`0${parseInt(item.step)}. ${item.label}`}</span>
+              </div>
+              {idx < 2 && (
+                <div className="flex-1 h-1 mx-4 rounded-full bg-slate-200 overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-rose-500 via-blue-600 to-emerald-500" />
+                </div>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+
+        {/* 3-Column Comparison Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {PROBLEM_SOLUTION_STEPS.map((step, idx) => {
-            const isFirst = idx === 0;
-            const isMiddle = idx === 1;
-            const isLast = idx === 2;
+            const isCore = step.stepNumber === '02';
+            const config = STAGE_CONFIG[step.stepNumber];
+            const meta = STAGE_META[step.stepNumber];
+            const points = isHi ? step.pointsHi : isBn ? step.pointsBn : step.points;
+            const checkIcon = isCore ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /> : <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />;
 
             return (
               <div
                 key={step.stepNumber}
-                className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                className={`p-6 sm:p-7 rounded-2xl border shadow-sm hover:border-${isCore ? 'blue-400' : isHi || isBn ? 'emerald-400' : 'rose-300'}/50 transition-colors ${
+                  isCore
+                    ? 'bg-sovereign-900 text-white border-2 border-blue-500/60 shadow-xl shadow-sovereign-900/15 relative overflow-hidden'
+                    : 'bg-white border-slate-200/90'
+                } ${isCore ? '' : 'hover:border-rose-300 hover:border-emerald-400'}`}
               >
-                {/* Step Marker & Status Badge */}
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                        isFirst
-                          ? 'bg-red-100 text-red-600'
-                          : isMiddle
-                          ? 'bg-blue-100 text-[#003366]'
-                          : 'bg-green-100 text-[#138808]'
-                      }`}>
-                        {getStepIcon(step.icon, idx)}
-                      </div>
-                      <span className="font-mono text-xs font-bold text-slate-400">
-                        STEP {step.stepNumber}
-                      </span>
-                    </div>
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        isFirst
-                          ? 'bg-red-50 text-red-700 border border-red-200'
-                          : isMiddle
-                          ? 'bg-blue-50 text-[#003366] border border-blue-200'
-                          : 'bg-green-50 text-[#138808] border border-green-200'
-                      }`}
-                    >
-                      {getBadgeIcon(idx)}
-                      <span>{isHi ? step.statusBadgeHi : isBn ? step.statusBadgeBn : step.statusBadge}</span>
-                    </span>
+                {isCore && (
+                  <div className="absolute top-0 right-0 w-36 h-36 bg-blue-500/15 rounded-full blur-2xl pointer-events-none" />
+                )}
+                <div className="flex items-center justify-between mb-5 relative z-10">
+                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${config.bg} ${config.border} ${config.text}`}>
+                    {config.icon}
                   </div>
-
-                  {/* Title & Tag */}
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    {isHi ? step.tagHi : isBn ? step.tagBn : step.tag}
+                  <span className={`px-2.5 py-1 rounded-md font-mono-code text-[11px] font-semibold ${isCore ? 'bg-blue-500/20 text-blue-300 border-blue-400/30' : isCore ? '' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                    {meta.badge}
                   </span>
-                  <h3 className="text-base sm:text-lg font-bold text-slate-800 mt-0.5 mb-2.5">
-                    {isHi ? step.titleHi : isBn ? step.titleBn : step.title}
-                  </h3>
-
-                  {/* Bullet Points */}
-                  <ul className="space-y-2 text-xs text-slate-600 leading-relaxed">
-                    {(isHi ? step.pointsHi : isBn ? step.pointsBn : step.points).map((point, pIdx) => (
-                      <li key={pIdx} className="flex items-start gap-2">
-                        <span className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
-                          isFirst ? 'bg-red-500' : isMiddle ? 'bg-[#003366]' : 'bg-[#138808]'
-                        }`} />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
-
-                {/* Bottom Transition Indicator */}
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] font-medium text-slate-400">
-                  <span>
-                    {isFirst
-                      ? isHi ? 'पारंपरिक अड़चनें' : isBn ? 'ঐতিহাসিক বাধাগুলো' : 'Historical Obstacles'
-                      : isMiddle
-                      ? isHi ? 'मशीन लर्निंग समाधान' : isBn ? 'অ্যালগরিদমিক ইনজেশন' : 'Algorithmic Ingestion'
-                      : isHi ? 'अंतिम सुशासन' : isBn ? 'প্রত্যক্ষ বৈধানিক বিতরণ' : 'Direct Statutory Payout'}
-                  </span>
-                  {idx < 2 && (
-                    <span className="hidden md:flex items-center gap-1 text-slate-400 font-semibold">
-                      <span>{isHi ? 'अगला चरण' : isBn ? 'পরিবর্তিত হয়' : 'Transforms into'}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                    </span>
-                  )}
+                <h3 className={`font-display font-bold text-xl mb-3 ${config.titleColor}`}>
+                  {isHi ? step.titleHi : isBn ? step.titleBn : step.title}
+                </h3>
+                <ul className="space-y-3 text-sm ${config.listColor}">
+                  {points.map((point, pIdx) => (
+                    <li key={pIdx} className="flex items-start gap-2.5">
+                      {checkIcon}
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className={`mt-6 pt-4 border-t ${config.borderBottom} flex items-center justify-between text-xs font-mono-code ${isCore ? 'text-sky-300' : isCore ? '' : 'text-rose-700'}`}>
+                  <span>{meta.sub}</span>
+                  {meta.icon}
                 </div>
               </div>
             );

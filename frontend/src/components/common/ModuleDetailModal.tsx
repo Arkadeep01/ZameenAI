@@ -1,12 +1,7 @@
 import React, { useState } from 'react';
 import { KeyModuleInfo, Language } from '../../utils/types';
 import GisMap from '../../features/gis/GisMap';
-import {
-  X,
-  CheckCircle2,
-  Cpu,
-  Lock,
-} from 'lucide-react';
+import { X, CheckCircle2, Cpu, Lock, ArrowRight } from 'lucide-react';
 
 interface ModuleDetailModalProps {
   module: KeyModuleInfo | null;
@@ -14,229 +9,159 @@ interface ModuleDetailModalProps {
   lang: Language;
 }
 
-export default function ModuleDetailModal({
-  module,
-  onClose,
-  lang,
-}: ModuleDetailModalProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'simulation'>('overview');
+export default function ModuleDetailModal({ module, onClose, lang }: ModuleDetailModalProps) {
+  const [activeTab, setActiveTab] = useState<'overview' | 'demo'>('overview');
 
   if (!module) return null;
   const isHi = lang === 'hi';
   const isBn = lang === 'bn';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/75 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-3xl w-full my-auto overflow-hidden text-slate-900">
-        {/* Top Tricolor Accent */}
-        <div className="h-1.5 w-full flex">
-          <div className="h-full w-1/3 bg-[#FF9933]" />
-          <div className="h-full w-1/3 bg-white" />
-          <div className="h-full w-1/3 bg-[#138808]" />
-        </div>
-
+    <div id="module-modal" className="modal-backdrop fixed inset-0 z-50 bg-sovereign-950/80 backdrop-blur-sm items-center justify-center p-4 open" onClick={onClose}>
+      <div className="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
-        <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded bg-slate-800 text-[#ff9933] border border-slate-700">
-              <Cpu className="w-5 h-5" />
-            </div>
+        <div className="px-6 py-4 bg-sovereign-900 text-white flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Cpu className="w-5 h-5 text-emerald-400" />
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                {isHi ? 'प्रणाली विशिष्टता' : isBn ? 'সিস্টেম মডিউল স্পেসিফিকেশন' : 'System Module Specification'}
+              <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
+                System Module Specification
               </span>
-              <h3 className="font-sans font-bold text-base sm:text-lg text-white">
+              <h3 id="modal-module-title" className="font-display font-bold text-lg text-white">
                 {isHi ? module.titleHi : isBn ? module.titleBn : module.title}
               </h3>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
+          <button onClick={onClose} className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white" aria-label="Close Modal">
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Tab Toggle */}
-        <div className="bg-slate-50 px-6 py-2 border-b border-slate-200 flex items-center gap-2 text-xs font-semibold">
+        {/* Tab Switcher */}
+        <div className="px-6 pt-3 border-b border-slate-200 bg-paper-50 flex items-center gap-6">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`py-1.5 px-3 rounded transition-colors cursor-pointer ${
-              activeTab === 'overview'
-                ? 'bg-[#003366] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
+            className={`pb-3 text-xs font-semibold border-b-2 ${activeTab === 'overview' ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
           >
-            {isHi ? 'सिंहावलोकन एवं कार्यप्रणाली' : isBn ? 'আর্কিটেকচারাল ওভারভিউ' : 'Architectural Overview'}
+            Architectural Overview
           </button>
           <button
-            onClick={() => setActiveTab('simulation')}
-            className={`py-1.5 px-3 rounded transition-colors cursor-pointer ${
-              activeTab === 'simulation'
-                ? 'bg-[#003366] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
+            onClick={() => setActiveTab('demo')}
+            className={`pb-3 text-xs font-semibold border-b-2 border-transparent flex items-center gap-1.5 ${activeTab === 'demo' ? 'border-emerald-600 text-emerald-700' : 'text-slate-500 hover:text-slate-900'}`}
           >
-            {isHi ? 'लाइव सिमुलेशन पूर्वावलोकन' : isBn ? 'লাইভ ইন্টারেক্টিভ ডেমো' : 'Live Interactive Demo'}
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>Live Interactive Sandbox Demo</span>
           </button>
         </div>
 
-        {/* Modal Content */}
-        <div className="p-5 sm:p-6 space-y-5 max-h-[75vh] overflow-y-auto text-xs">
+        {/* Modal Dynamic Body */}
+        <div id="modal-module-body" className="p-6 max-h-[72vh] overflow-y-auto">
           {activeTab === 'overview' ? (
-            <div className="space-y-4">
-              {/* Mission Summary */}
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-                <span className="text-[10px] uppercase font-bold text-[#003366] tracking-wider block mb-1">
-                  {isHi ? 'मूल उद्देश्य:' : isBn ? 'মূল অপারেশনাল উদ্দেশ্য:' : 'Core Operational Purpose:'}
+            <div className="space-y-5">
+              <div>
+                <span className="text-[11px] font-mono font-bold uppercase text-slate-500">
+                  Core Operational Purpose
                 </span>
-                <p className="text-sm text-slate-800 font-medium leading-relaxed">
+                <p className="text-sm text-slate-800 mt-1 leading-relaxed">
                   {isHi ? module.descriptionHi : isBn ? module.descriptionBn : module.description}
                 </p>
               </div>
-
-              {/* Detailed Points */}
-              <div className="space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block">
-                  {isHi ? 'तकनीकी एवं वैधानिक क्षमताएं:' : 'Statutory & Technical Specifications:'}
+              <div>
+                <span className="text-[11px] font-mono font-bold uppercase text-slate-500">
+                  Statutory & Technical Specifications
                 </span>
-                <ul className="space-y-2 text-slate-700">
-                  {(isHi ? module.detailsHi : isBn ? module.detailsBn : module.details).map((point, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 p-3 rounded bg-slate-50 border border-slate-200">
-                      <CheckCircle2 className="w-4 h-4 text-[#138808] shrink-0 mt-0.5" />
-                      <span className="leading-relaxed">{point}</span>
+                <ul className="mt-2 space-y-2 text-xs sm:text-sm text-slate-700">
+                  {(isHi ? module.detailsHi : isBn ? module.detailsBn : module.details).map((s, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-emerald-600 font-bold">✦</span>
+                      <span>{s}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-
-              {/* Benchmark Metric Box */}
-              <div className="p-3.5 rounded-lg bg-blue-50/70 border border-blue-200 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-[#003366]">
-                    {isHi ? 'प्रमाणित बेंचमार्क' : isBn ? 'প্রমাণিত কোইলিটি এসএলএ:' : 'Certified Quality SLA:'}
-                  </span>
-                  <div className="text-sm font-bold text-slate-900 mt-0.5">
-                    {isHi ? module.sampleMetricLabelHi : isBn ? module.sampleMetricLabelBn : module.sampleMetricLabel}
-                  </div>
-                </div>
-                <div className="font-mono text-lg font-black text-[#003366]">
-                  {module.sampleMetric}
-                </div>
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <span className="text-xs font-semibold text-emerald-900">Certified Quality SLA</span>
+                <span className="font-mono font-bold text-xs sm:text-sm text-emerald-700">{module.sampleMetric}</span>
               </div>
             </div>
           ) : (
-            /* Simulation View */
-            <div className="space-y-4">
+            <div className="space-y-3 text-xs">
               {module.id === 'ai-extraction' && (
-                <div className="space-y-3">
-                  <div className="text-slate-700 text-xs">
-                    {isHi
-                      ? 'हस्तलिखित देवनागरी/क्षेत्रीय भाषा खतौनी का न्यूरल ओसीआर एवं म्यूटेशन विसंगति पहचान:'
-                      : isBn
-                      ? 'নমুনা এক্সট্রাকশন: ঐতিহাসিক পেপার RoR বনাম স্ট্রাকচারড জামিন এআই JSON গ্রিড:'
-                      : 'Sample Extraction: Historical Paper RoR vs. Structured ZameenAI JSON Grid:'}
+                <div className="space-y-4">
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    <strong>Interactive Vernacular RoR Parser:</strong> Structured JSON & co-sharer fractions extracted from raw Hindi Khatauni ledger.
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3 bg-slate-100 rounded-lg border border-slate-300 font-mono text-[11px]">
-                      <div className="text-slate-500 font-bold mb-1 pb-1 border-b border-slate-200">
-                        RAW SCANNED JAMABANDI (1984)
-                      </div>
-                      <div className="text-slate-600 space-y-1">
-                        <p>गाटा सं: 142/2 (अंश)</p>
-                        <p>खातेदार: रामस्वरूप सिंह सुत ईश्वर सिंह</p>
-                        <p>क्षेत्रफल: 0.8420 हे0</p>
-                        <p className="text-amber-800 font-bold">आदेश: बंधक बैंक ऑफ बड़ौदा (ऋण विलेख)</p>
-                      </div>
+                    <div className="p-3.5 rounded-xl bg-paper-100 border border-slate-300 font-mono text-xs">
+                      <div className="text-[10px] text-slate-500 mb-1">Raw Vernacular Ledger Input</div>
+                      <p className="text-slate-800 leading-relaxed">
+                        ग्राम: जेवर खुर्द | खाता सं: 00148<br />
+                        खसरा: 142/1 | क्षेत्रफल: 1.8400 हे.<br />
+                        खातेदार: रामेश्वर सिंह (अंश 1/2), महेश पाल (अंश 1/2)
+                      </p>
                     </div>
-                    <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-300 font-mono text-[11px]">
-                      <div className="text-emerald-800 font-bold mb-1 pb-1 border-b border-emerald-200 flex items-center justify-between">
-                        <span>ZAMEEN-AI VALIDATED</span>
-                        <span className="text-[10px] bg-emerald-200 text-emerald-950 px-1 rounded">Confidence 99.8%</span>
-                      </div>
-                      <div className="text-emerald-950 space-y-1">
-                        <p>khasra_normalized: "142/2"</p>
-                        <p>owner_uid: "RAMSWAROOP-SINGH"</p>
-                        <p>share_fraction: "1/1 (Sole)"</p>
-                        <p>encumbrance_status: "No active court injunction"</p>
-                      </div>
+                    <div id="ocr-demo-output" className="p-3.5 rounded-xl bg-sovereign-900 text-emerald-300 font-mono text-xs">
+                      <div className="text-[10px] text-slate-400 mb-1">Structured Sovereign JSON</div>
+                      <pre className="whitespace-pre-wrap text-[11px]">{`{
+  "khasra": "142/1",
+  "area_ha": 1.84,
+  "shares": [
+    {"name": "Rameshwar Singh", "pct": 50},
+    {"name": "Mahesh Pal", "pct": 50}
+  ],
+  "encumbrance": "CLEAR"
+}`}</pre>
                     </div>
                   </div>
                 </div>
               )}
-
               {module.id === 'rbac-workflow' && (
-                <div className="space-y-3">
-                  <div className="text-slate-700 text-xs">
-                    {isHi
-                      ? 'आरएफसीटीएलएआरआर अधिनियम 2013 के अंतर्गत 5-स्तरीय अनुमोदन श्रृंखला:'
-                      : isBn
-                      ? 'স্ট্যাটুটি ৫-টিয়ার হায়ারার্কিক্যাল অনুমোদন ওয়ার্কফ্লো ডিজিটাল স্বাক্ষরসহ:'
-                      : 'Statutory 5-Tier Hierarchical Approval Workflow with Digital Signature:'}
+                <div className="space-y-3 text-xs">
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                    <span className="font-semibold text-emerald-900">Sec 11(1) Preliminary Notification</span>
+                    <span className="font-mono text-emerald-700">Cleared • 04 Jan 2025</span>
                   </div>
-                  <div className="space-y-2">
-                    <div className="p-2.5 rounded bg-slate-50 border border-slate-200 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[#138808] text-white flex items-center justify-center text-[10px] font-bold">1</span>
-                        <span className="font-bold text-slate-800">Field Patwari & Surveyor (JMS Ground Survey)</span>
-                      </div>
-                      <span className="text-emerald-700 font-semibold text-[11px]">DSC Signed</span>
-                    </div>
-                    <div className="p-2.5 rounded bg-slate-50 border border-slate-200 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[#138808] text-white flex items-center justify-center text-[10px] font-bold">2</span>
-                        <span className="font-bold text-slate-800">Land Acquisition Officer / LAO (Sec 15 Objections Scrutiny)</span>
-                      </div>
-                      <span className="text-emerald-700 font-semibold text-[11px]">Draft Award Cleared</span>
-                    </div>
-                    <div className="p-2.5 rounded bg-slate-50 border border-slate-200 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[#003366] text-white flex items-center justify-center text-[10px] font-bold">3</span>
-                        <span className="font-bold text-slate-800">Competent Authority Land Acquisition (CALA) / DM</span>
-                      </div>
-                      <span className="text-[#003366] font-semibold text-[11px] animate-pulse">Final Sanction Active</span>
-                    </div>
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                    <span className="font-semibold text-emerald-900">Sec 15 Objection Hearing (14 Claims)</span>
+                    <span className="font-mono text-emerald-700">Disposed • 29 Jan 2025</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between">
+                    <span className="font-semibold text-blue-900">Sec 19(1) Final Declaration Gazette</span>
+                    <span className="font-mono text-blue-700">Published • 15 Feb 2025</span>
                   </div>
                 </div>
               )}
-
               {module.id === 'gis-spatial' && (
                 <div className="space-y-3">
-                  <div className="text-slate-700 text-xs">
-                    {isHi ? 'लाइव भूखंड मानचित्र — स्थिति के अनुसार रंग-कोडित:' : isBn ? 'লাইভ পার্সেল ম্যাপ — অবস্থা অনুযায়ী রঙ-কোডেড:' : 'Live Parcel Map — Color-Coded by Acquisition Status:'}
-                  </div>
+                  <div className="text-slate-700 text-xs">Live Parcel Map — Color-Coded by Acquisition Status:</div>
                   <GisMap compact />
-                  <p className="text-[10px] text-slate-400">
-                    {isHi
-                      ? 'यह पूर्वावलोकन नमूना भूखंड डेटा दिखाता है। पूर्ण मानचित्र हेतु /gis देखें।'
-                      : isBn
-                      ? 'এই প্রিভিউ নমুনা পার্সেল ডেটা দেখায়। সম্পূর্ণ ম্যাপের জন্য /gis দেখুন।'
-                      : 'This preview shows sample parcel data. See the full national map at /gis.'}
-                  </p>
+                  <p className="text-[10px] text-slate-400">{isHi ? 'यह पूर्वावलोकन नमूना भूखंड डेटा दिखाता है।' : 'This preview shows sample parcel data.'}</p>
                 </div>
               )}
-
               {module.id === 'exec-dashboard' && (
-                <div className="space-y-3">
-                  <div className="text-slate-700 text-xs">
-                    {isHi ? 'राष्ट्रीय स्तर पर राज्यवार प्रगति एवं मुआवजा संवितरण संकेतक:' : isBn ? 'জাতীয় egunفيذي মনিটরিং ও PFMS ফান্ড ভেলোসিটি ককপিট:' : 'National Executive Monitoring & PFMS Fund Velocity Cockpit:'}
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                      <span className="text-[10px] text-slate-500 font-bold">TOP VELOCITY STATES</span>
-                      <div className="mt-1 space-y-1 font-semibold text-slate-800 text-xs">
-                        <p>1. Uttar Pradesh (98.2% on schedule)</p>
-                        <p>2. Maharashtra (96.4% on schedule)</p>
-                        <p>3. Gujarat (95.8% on schedule)</p>
-                      </div>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Area Acquired (Ha)</label>
+                      <input type="number" step="0.1" defaultValue="1.5" className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
                     </div>
-                    <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                      <span className="text-[10px] text-slate-500 font-bold">PFMS ESCROW LIQUIDITY</span>
-                      <div className="mt-1 space-y-1 text-xs">
-                        <p className="font-bold text-slate-900">₹12,450 Cr Committed</p>
-                        <p className="text-emerald-700 font-semibold">100% Direct DBT Execution</p>
-                      </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Circle Rate (₹ Lakh/Ha)</label>
+                      <input type="number" defaultValue="40" className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Rural Factor</label>
+                      <select className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white">
+                        <option value="1">1.0x (Urban)</option>
+                        <option value="1.5">1.5x (Semi-Urban)</option>
+                        <option value="2" defaultValue>2.0x (Rural)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-sovereign-900 text-white font-mono space-y-1.5 text-xs">
+                    <div className="flex justify-between text-slate-300">
+                      <span>Total Net PFMS Award:</span>
+                      <span id="calc-total" className="font-bold">₹2,40,00,000</span>
                     </div>
                   </div>
                 </div>
@@ -245,17 +170,13 @@ export default function ModuleDetailModal({
           )}
         </div>
 
-        {/* Modal Footer */}
-        <div className="bg-slate-50 px-6 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-          <div className="flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-slate-500" />
-            <span>{isHi ? 'भारत सरकार डिजिटल सार्वजनिक अवसंरचना (DPI)' : isBn ? 'ভারত সরকার ডিজিটাল পাবলিক ইনফ্রাস্ট্রাকচার (DPI)' : 'Government of India Digital Public Infrastructure (DPI)'}</span>
-          </div>
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-semibold cursor-pointer"
-          >
-            {isHi ? 'बंद करें' : isBn ? 'বন্ধ করুন' : 'Close'}
+        <div className="px-6 py-3.5 bg-paper-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            Government of India Digital Public Infrastructure
+          </span>
+          <button onClick={onClose} className="px-4 py-1.5 rounded-lg bg-sovereign-900 text-white font-semibold hover:bg-slate-800">
+            Close
           </button>
         </div>
       </div>
