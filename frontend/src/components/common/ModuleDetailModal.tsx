@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { KeyModuleInfo, Language } from '../../utils/types';
 import GisMap from '../../features/gis/GisMap';
-import { X, CheckCircle2, Cpu, Lock, ArrowRight } from 'lucide-react';
+import { X, CheckCircle2, Cpu, Lock, ArrowRight, ShieldCheck } from 'lucide-react';
 
 interface ModuleDetailModalProps {
   module: KeyModuleInfo | null;
@@ -151,10 +151,10 @@ export default function ModuleDetailModal({ module, onClose, lang }: ModuleDetai
                     </div>
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">Rural Factor</label>
-                      <select className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white">
+                      <select className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white" defaultValue="2">
                         <option value="1">1.0x (Urban)</option>
                         <option value="1.5">1.5x (Semi-Urban)</option>
-                        <option value="2" defaultValue>2.0x (Rural)</option>
+                        <option value="2">2.0x (Rural)</option>
                       </select>
                     </div>
                   </div>
@@ -183,3 +183,9 @@ export default function ModuleDetailModal({ module, onClose, lang }: ModuleDetai
     </div>
   );
 }
+
+
+
+
+
+

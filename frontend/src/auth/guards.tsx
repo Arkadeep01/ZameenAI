@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useAuth } from "./AuthProvider";
 import { normalizeRole } from "./permissions";
 
@@ -22,12 +23,14 @@ function Checking() {
   );
 }
 
-/** Requires a signed-in user (real /auth/me). Renders sign-in prompt otherwise. */
+/** Requires a signed-in user (real /auth/me). Redirects to /login otherwise. */
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   if (loading) return <Checking />;
   if (!isAuthenticated || !user) {
-    return <Denied message="Sign in with your official credentials or citizen OTP to continue." />;
+    navigate({ to: "/login" });
+    return null;
   }
   return <>{children}</>;
 }
@@ -35,9 +38,11 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 /** Requires one of the given canonical roles (frontend aliases accepted). */
 export function RoleGuard({ roles, children }: { roles: string[]; children: React.ReactNode }) {
   const { user, loading, isAuthenticated, hasRole } = useAuth();
+  const navigate = useNavigate();
   if (loading) return <Checking />;
   if (!isAuthenticated || !user) {
-    return <Denied message="Sign in to continue." />;
+    navigate({ to: "/login" });
+    return null;
   }
   if (!hasRole(...roles)) {
     return <Denied message={`This section requires role: ${roles.map((r) => normalizeRole(r)).join(", ")}.`} />;
@@ -56,8 +61,12 @@ export function PermissionGuard({
   fallback?: React.ReactNode;
 }) {
   const { hasPermission, user, loading } = useAuth();
+  const navigate = useNavigate();
   if (loading) return <Checking />;
-  if (!user) return <Denied message="Sign in to continue." />;
+  if (!user) {
+    navigate({ to: "/login" });
+    return null;
+  }
   const perms = Array.isArray(permission) ? permission : [permission];
   const ok = perms.some((p) => hasPermission(p));
   if (!ok) {

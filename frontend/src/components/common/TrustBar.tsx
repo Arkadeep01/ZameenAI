@@ -80,3 +80,9 @@ export default function TrustBar({ lang }: TrustBarProps) {
     </section>
   );
 }
+
+
+
+
+
+

@@ -5,3 +5,6 @@ export const Route = createFileRoute("/pia/")({
     throw redirect({ to: "/pia/dashboard" });
   },
 });
+
+
+

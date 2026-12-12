@@ -116,3 +116,9 @@ export default function KeyModules({ lang, onSelectModule }: KeyModulesProps) {
     </section>
   );
 }
+
+
+
+
+
+

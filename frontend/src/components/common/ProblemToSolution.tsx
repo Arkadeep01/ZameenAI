@@ -9,7 +9,7 @@ import {
   Check,
   XCircle,
   CheckCircle2,
-} from 'lucide.react';
+} from 'lucide-react';
 
 interface ProblemToSolutionProps {
   lang: Language;
@@ -143,7 +143,7 @@ export default function ProblemToSolution({ lang }: ProblemToSolutionProps) {
                   {isHi ? step.titleHi : isBn ? step.titleBn : step.title}
                 </h3>
                 <ul className="space-y-3 text-sm ${config.listColor}">
-                  {points.map((point, pIdx) => (
+                  {points.map((point: string, pIdx: number) => (
                     <li key={pIdx} className="flex items-start gap-2.5">
                       {checkIcon}
                       <span>{point}</span>
@@ -162,3 +162,9 @@ export default function ProblemToSolution({ lang }: ProblemToSolutionProps) {
     </section>
   );
 }
+
+
+
+
+
+

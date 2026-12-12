@@ -5,3 +5,6 @@ export const Route = createFileRoute("/citizen/")({
     throw redirect({ to: "/citizen/dashboard" });
   },
 });
+
+
+

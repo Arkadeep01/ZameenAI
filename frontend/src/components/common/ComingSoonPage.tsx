@@ -49,3 +49,9 @@ export const ComingSoonPage: React.FC<ComingSoonPageProps> = ({
 };
 
 export default ComingSoonPage;
+
+
+
+
+
+

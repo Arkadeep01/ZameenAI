@@ -1,6 +1,7 @@
 import React from 'react';
 import GovernmentEmblem from './GovernmentEmblem';
 import { Language } from '../../utils/types';
+import logo from '../../../assets/logo.png';
 import {
   ShieldCheck,
   Phone,
@@ -30,9 +31,11 @@ export default function Footer({ lang, onOpenCitizenModal, onOpenOfficialLogin }
           {/* Brand & Mandate */}
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-                <Hexagon className="w-4 h-4" />
-              </div>
+            <img
+              src={logo}
+              alt="ZameenAI logo"
+              className="w-10 h-10 object-contain rounded-xl ring-1 ring-emerald-400/25 shadow-[0_0_14px_rgba(16,185,129,0.18)]"
+            />
               <span className="font-display font-extrabold text-lg text-white">
                 ZAMEEN<span className="text-emerald-400">AI</span>
               </span>
@@ -160,3 +163,9 @@ export default function Footer({ lang, onOpenCitizenModal, onOpenOfficialLogin }
     </footer>
   );
 }
+
+
+
+
+
+

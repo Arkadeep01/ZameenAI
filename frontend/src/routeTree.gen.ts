@@ -18,6 +18,7 @@ import { Route as ExecutiveRouteImport } from './routes/executive'
 import { Route as FieldOfficerRouteImport } from './routes/field-officer'
 import { Route as FindMyLandRouteImport } from './routes/find-my-land'
 import { Route as GisRouteImport } from './routes/gis'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as PiaRouteImport } from './routes/pia'
 import { Route as UploadsRouteImport } from './routes/uploads'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -178,6 +179,11 @@ const FindMyLandRoute = FindMyLandRouteImport.update({
 const GisRoute = GisRouteImport.update({
   id: '/gis',
   path: '/gis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PiaRoute = PiaRouteImport.update({
@@ -775,6 +781,7 @@ export interface FileRoutesByFullPath {
   '/field-officer': typeof FieldOfficerRouteWithChildren
   '/find-my-land': typeof FindMyLandRoute
   '/gis': typeof GisRoute
+  '/login': typeof LoginRoute
   '/pia': typeof PiaRouteWithChildren
   '/uploads': typeof UploadsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
@@ -896,6 +903,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/find-my-land': typeof FindMyLandRoute
   '/gis': typeof GisRoute
+  '/login': typeof LoginRoute
   '/uploads': typeof UploadsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
@@ -1023,6 +1031,7 @@ export interface FileRoutesById {
   '/field-officer': typeof FieldOfficerRouteWithChildren
   '/find-my-land': typeof FindMyLandRoute
   '/gis': typeof GisRoute
+  '/login': typeof LoginRoute
   '/pia': typeof PiaRouteWithChildren
   '/uploads': typeof UploadsRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
@@ -1152,6 +1161,7 @@ export interface FileRouteTypes {
     | '/field-officer'
     | '/find-my-land'
     | '/gis'
+    | '/login'
     | '/pia'
     | '/uploads'
     | '/admin/audit-logs'
@@ -1273,6 +1283,7 @@ export interface FileRouteTypes {
     | '/'
     | '/find-my-land'
     | '/gis'
+    | '/login'
     | '/uploads'
     | '/admin/audit-logs'
     | '/admin/dashboard'
@@ -1399,6 +1410,7 @@ export interface FileRouteTypes {
     | '/field-officer'
     | '/find-my-land'
     | '/gis'
+    | '/login'
     | '/pia'
     | '/uploads'
     | '/admin/audit-logs'
@@ -1527,6 +1539,7 @@ export interface RootRouteChildren {
   FieldOfficerRoute: typeof FieldOfficerRouteWithChildren
   FindMyLandRoute: typeof FindMyLandRoute
   GisRoute: typeof GisRoute
+  LoginRoute: typeof LoginRoute
   PiaRoute: typeof PiaRouteWithChildren
   UploadsRoute: typeof UploadsRoute
 }
@@ -1594,6 +1607,13 @@ declare module '@tanstack/react-router' {
       path: '/gis'
       fullPath: '/gis'
       preLoaderRoute: typeof GisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pia': {
@@ -2714,6 +2734,7 @@ const rootRouteChildren: RootRouteChildren = {
   FieldOfficerRoute: FieldOfficerRouteWithChildren,
   FindMyLandRoute: FindMyLandRoute,
   GisRoute: GisRoute,
+  LoginRoute: LoginRoute,
   PiaRoute: PiaRouteWithChildren,
   UploadsRoute: UploadsRoute,
 }

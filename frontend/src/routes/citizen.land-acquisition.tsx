@@ -5,3 +5,6 @@ export const Route = createFileRoute("/citizen/land-acquisition")({
     throw redirect({ to: "/citizen/acquisition" });
   },
 });
+
+
+

@@ -25,7 +25,6 @@ import {
   useCitizenNotifications,
 } from "../../services/citizen";
 import { citizenInfo } from "../../utils/gisMockData";
-import zameenLogo from "../../../assets/logo.png";
 
 interface TopBarProps {
   onMenuClick?: () => void;
@@ -386,17 +385,11 @@ export const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
             <Menu size={22} />
           </button>
 
-          {/* Official Logo & Portal Title */}
+          {/* Official Portal Title */}
           <Link
             to="/citizen/dashboard"
             className="group flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-lg p-0.5"
           >
-            <img
-              src={zameenLogo}
-              alt="ZameenAI National Land Portal Emblem"
-              className="h-10 w-10 sm:h-11 sm:w-11 object-contain shrink-0 rounded-md transition-transform duration-150 group-hover:scale-[1.02]"
-            />
-
             <div className="flex flex-col justify-center">
               <div className="flex items-center gap-2">
                 <span className="text-[19px] sm:text-[21px] font-extrabold tracking-tight text-[#062B52] leading-tight">
@@ -1058,3 +1051,9 @@ export const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
 };
 
 export default TopBar;
+
+
+
+
+
+

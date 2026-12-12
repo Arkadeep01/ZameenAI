@@ -10,7 +10,6 @@ import {
 } from "../../config/citizenNavigation";
 import { useCitizenProfile } from "../../services/citizen";
 import { citizenInfo } from "../../utils/gisMockData";
-import zameenLogo from "../../../assets/logo.png";
 import CitizenNavSection from "./CitizenNavSection";
 
 export interface SidebarProps {
@@ -140,11 +139,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       {/* ================================================================== */}
       <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-white/10 px-4 lg:hidden">
         <div className="flex items-center gap-2.5">
-          <img
-            src={zameenLogo}
-            alt="ZameenAI Emblem"
-            className="h-7 w-7 object-contain rounded"
-          />
           <div className="leading-tight">
             <div className="flex items-baseline">
               <span className="text-base font-extrabold tracking-tight text-white">
@@ -311,3 +305,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 };
 
 export default Sidebar;
+
+
+
+
+
+

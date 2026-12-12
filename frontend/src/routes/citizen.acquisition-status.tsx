@@ -388,3 +388,6 @@ function AcquisitionStatusPage() {
 }
 
 export default AcquisitionStatusPage;
+
+
+

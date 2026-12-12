@@ -6,3 +6,6 @@ export const Route = createFileRoute("/citizen/acquisition")({
 });
 
 export default MyLandAcquisitionPage;
+
+
+

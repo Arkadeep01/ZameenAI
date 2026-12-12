@@ -5,3 +5,6 @@ export const Route = createFileRoute("/executive/")({
     throw redirect({ to: "/executive/dashboard" });
   },
 });
+
+
+

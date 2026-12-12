@@ -4,3 +4,6 @@ import { ApproverDirectoryPage } from "../features/approver/ApproverDirectoryPag
 export const Route = createFileRoute("/approver/stayed")({
   component: () => <ApproverDirectoryPage variant="stayed" />,
 });
+
+
+
