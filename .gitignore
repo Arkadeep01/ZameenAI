@@ -1,0 +1,31 @@
+# secrets and local configuration
+.env
+.env.local
+backend/.env
+backend/.env.local
+
+# local databases / runtime artifacts
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+backend/app/uploads/
+data/uploads/
+backend/app/uploads/processing/
+
+# python / test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+backend/.venv/
+
+# node / frontend build outputs
+node_modules/
+dist/
+build/
+
+# scratch outputs
+_tmp_*.json
+*.log
