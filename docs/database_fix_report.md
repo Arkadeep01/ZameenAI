@@ -202,6 +202,8 @@ d361fbc db: baseline alembic schema and PostgreSQL-only session
 6f168ad fix(db): restore assignment referential integrity and strict scopes
 611a121 docs: record V8 DB fix evidence and ignore local artifacts
 ddc3b7d fix(workflow): enforce acquisition lifecycle role authorities on transitions
+536ff40 docs: finalize V8 verification matrix and verdict
+d92e730 chore: sanitize credential example in database config comment
 ```
 - Root `.gitignore` added (`.env`, `*.db`, uploads/processing, caches, venv, node_modules, scratch outputs).
 - Tracked `backend/zameenai_domain.db` removed from the index (working copy retained) ? no secret or binary database committed.
