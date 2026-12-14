@@ -1,14 +1,21 @@
 # secrets and local configuration
 .env
 .env.local
+.env.*
+!.env.example
+!*.env.example
 backend/.env
 backend/.env.local
+setup_round2.ps1
 
 # local databases / runtime artifacts
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
+backend/zameenai_domain.db
 backend/app/uploads/
 data/uploads/
 backend/app/uploads/processing/
