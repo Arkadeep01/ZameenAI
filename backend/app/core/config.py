@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     DB_PORT: int = 5432
 
     # Full PostgreSQL URL is mandatory (no SQLite fallback).
-    # Example: postgresql+psycopg2://postgres:password@localhost:5432/zameenai
+    # Example: postgresql+psycopg2://<user>:<password>@<host>:5432/zameenai
     DATABASE_URL: str = ""
 
     ALLOWED_HOSTS: str = "localhost,127.0.0.1"
