@@ -14,6 +14,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.core.authorization import require_any_permission
 from app.core.deps import get_current_user, require_permission
 from app.core.permissions import (
     ACQUISITION_APPROVE,
@@ -218,6 +219,27 @@ def submit_project(project_id: str, request: Request, user: dict = Depends(get_c
     return {"id": row.id, "status": row.status}
 
 
+@router.post("/projects/{project_id}/transition",
+             dependencies=[Depends(require_any_permission(
+                 ACQUISITION_UPDATE, ACQUISITION_APPROVE, COMPENSATION_CALCULATE))])
+def transition_project(project_id: str, target: str, request: Request,
+                       user: dict = Depends(get_current_user), db=Depends(get_domain_db)):
+    from app.database.models.acquisition import AcquisitionProject
+
+    row = db.get(AcquisitionProject, project_id)
+    if not row:
+        raise _not_found(request)
+    _scope_project(user, row.id, request)
+    prev = row.status
+    # The lifecycle/role authority stays in acquisition_flow; the route only
+    # accepts any permission held by a role the flow may authorise.
+    row.status = _move("project", prev, target, user.get("role", ""), request)
+    db.commit()
+    _audit(request, user, "ACQUISITION_STATE_CHANGED", "acquisition_project",
+           row.id, prev, row.status)
+    return {"id": row.id, "status": row.status}
+
+
 @router.post("/projects/{project_id}/approve",
              dependencies=[Depends(require_permission(ACQUISITION_APPROVE))])
 def approve_project(project_id: str, request: Request, user: dict = Depends(get_current_user),
@@ -290,7 +312,8 @@ def get_case(case_id: str, request: Request, user: dict = Depends(get_current_us
 
 
 @router.post("/cases/{case_id}/transition",
-             dependencies=[Depends(require_permission(ACQUISITION_UPDATE))])
+             dependencies=[Depends(require_any_permission(
+                 ACQUISITION_UPDATE, ACQUISITION_APPROVE, COMPENSATION_CALCULATE))])
 def transition_case(case_id: str, target: str, request: Request,
                     user: dict = Depends(get_current_user), db=Depends(get_domain_db)):
     from app.database.models.acquisition import AcquisitionCase
