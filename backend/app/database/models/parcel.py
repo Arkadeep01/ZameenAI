@@ -33,10 +33,15 @@ class LandParcel(Base):
         nullable=False
     )
 
-    area = Column(
-        Float,
-        nullable=False
-    )
+    area = Column(Float, nullable=False)
+    plot_no = Column(String(50), nullable=True)
+    state = Column(String(100), nullable=True, index=True)
+    block = Column(String(100), nullable=True)
+    mouza = Column(String(100), nullable=True)
+    area_value = Column(Float, nullable=True)
+    area_unit = Column(String(32), nullable=True)
+    normalized_khasra = Column(String(50), nullable=True, index=True)
+    normalized_khata = Column(String(50), nullable=True, index=True)
 
     village = Column(
         String(100),
