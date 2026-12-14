@@ -25,6 +25,7 @@ import pytest
 from app.ocr.confidence.engine import ConfidenceCompletenessEngine
 from app.ocr.confidence.service import ConfidenceCompletenessService
 from app.ocr.confidence.models import RecordStatus, FieldValueStatus, ConfidenceBand, RemediationReason, CONFIDENCE_WEIGHTS, FIELD_PRIORITY
+from app.ocr.extraction.terminology import ALL_CANONICAL_FIELDS
 
 
 # ---------------------------------------------------------------------------
@@ -114,6 +115,10 @@ def _ror_field_metadata():
     }
     for field_name, m in md.items():
         m["field_name"] = field_name
+    for field_name in ALL_CANONICAL_FIELDS:
+        if field_name not in md:
+            md[field_name] = _meta(0.0, status="MISSING")
+            md[field_name]["field_name"] = field_name
     return md
 
 
@@ -181,6 +186,31 @@ def _ror_full_field_metadata():
     for field_name, m in extras.items():
         m["field_name"] = field_name
     md.update(extras)
+    missing_subfields = {
+        "owner.previous_owner": ("Previous Owner", "Smt. Malati Saha"),
+        "land.address": ("Land Address", "Krishnanagar, Nadia"),
+        "land.boundary_north": ("North Boundary", "Road"),
+        "land.boundary_south": ("South Boundary", "Canal"),
+        "land.boundary_east": ("East Boundary", "Plot 113"),
+        "land.boundary_west": ("West Boundary", "Plot 111"),
+        "land.boundary_description": ("Boundary Description", "Bounded by road, canal and adjacent plots"),
+        "land.encumbrance": ("Encumbrance", "None"),
+        "land.court_status": ("Court Status", "Clear"),
+        "land.revenue_class": ("Revenue Class", "Agricultural"),
+        "land.possession_status": ("Possession Status", "Recorded owner"),
+        "mutation.order_number": ("Mutation Order", "MO-1023"),
+        "mutation.order_date": ("Mutation Order Date", "2018-06-12"),
+        "registration.sub_registrar_office": ("Sub Registrar Office", "Nabadwip"),
+        "location.pin_code": ("PIN Code", "741101"),
+    }
+    for field_name, (label, value) in missing_subfields.items():
+        md[field_name] = _meta(0.91, raw=value, normalized=value,
+                               source=_src(label, f"{label} : {value}"))
+        md[field_name]["field_name"] = field_name
+    for field_name in ALL_CANONICAL_FIELDS:
+        if field_name not in md:
+            md[field_name] = _meta(0.0, status="MISSING")
+            md[field_name]["field_name"] = field_name
     return md
 
 
@@ -195,6 +225,25 @@ def _ror_full_record():
     rec["owner"]["co_owner"] = "Smt. Malati Saha"
     rec["document"]["map_number"] = "MAP-07"
     rec["additional"]["remarks"] = "None recorded"
+    rec["owner"]["previous_owner"] = "Smt. Malati Saha"
+    rec["land"].update({
+        "address": "Krishnanagar, Nadia",
+        "boundary_north": "Road",
+        "boundary_south": "Canal",
+        "boundary_east": "Plot 113",
+        "boundary_west": "Plot 111",
+        "boundary_description": "Bounded by road, canal and adjacent plots",
+        "encumbrance": "None",
+        "court_status": "Clear",
+        "revenue_class": "Agricultural",
+        "possession_status": "Recorded owner",
+    })
+    rec["location"]["pin_code"] = "741101"
+    rec["mutation"].update({
+        "order_number": "MO-1023",
+        "order_date": "2018-06-12",
+    })
+    rec["registration"]["sub_registrar_office"] = "Nabadwip"
     return rec
 
 
@@ -352,7 +401,7 @@ class TestCompletenessAndApplicability:
 
     def test_available_fields_count(self):
         result = _run()
-        assert result.completeness.applicable_fields == 25
+        assert result.completeness.applicable_fields == 40
         assert result.completeness.not_applicable_fields == 3
 
 

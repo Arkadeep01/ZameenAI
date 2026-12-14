@@ -41,5 +41,7 @@ def domain_db_status():
     from app.database.session import domain_database_url, is_postgres
     url = domain_database_url()
     safe = url.split("://")[0] if "://" in url else url
+    if not is_postgres():
+        raise RuntimeError("PostgreSQL is required; SQLite fallback is not supported")
     return {"dialect": safe, "postgres": is_postgres(),
-            "note": "sqlite fallback serves domain metadata; PostGIS routes still require Postgres."}
+            "note": "PostgreSQL + PostGIS required; no SQLite fallback."}

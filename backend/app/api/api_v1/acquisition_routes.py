@@ -139,6 +139,14 @@ class TextBody(BaseModel):
     kind: str = ""
 
 
+class QueryBody(BaseModel):
+    question: str = Field(..., min_length=1)
+
+
+class QueryResponseBody(BaseModel):
+    response: str = Field(..., min_length=1)
+
+
 # --- projects ---
 
 @router.post("/projects", dependencies=[Depends(require_permission(ACQUISITION_CREATE))])
@@ -279,6 +287,79 @@ def get_case(case_id: str, request: Request, user: dict = Depends(get_current_us
     _scope_case(user, row, request)
     return {"id": row.id, "project_id": row.project_id, "record_id": row.record_id,
             "parcel_id": row.parcel_id, "status": row.status}
+
+
+@router.post("/cases/{case_id}/transition",
+             dependencies=[Depends(require_permission(ACQUISITION_UPDATE))])
+def transition_case(case_id: str, target: str, request: Request,
+                    user: dict = Depends(get_current_user), db=Depends(get_domain_db)):
+    from app.database.models.acquisition import AcquisitionCase
+
+    case = db.get(AcquisitionCase, case_id)
+    if not case:
+        raise _not_found(request)
+    _scope_case(user, case, request)
+    prev = case.status
+    case.status = _move("project", prev, target, user.get("role", ""), request)
+    db.commit()
+    _audit(request, user, "ACQUISITION_STATE_CHANGED", "acquisition_case",
+           case_id, prev, case.status)
+    return {"id": case.id, "status": case.status}
+
+
+@router.post("/cases/{case_id}/queries",
+             dependencies=[Depends(require_permission(ACQUISITION_UPDATE))])
+def raise_case_query(case_id: str, body: QueryBody, request: Request,
+                     user: dict = Depends(get_current_user), db=Depends(get_domain_db)):
+    from app.database.models.acquisition import AcquisitionCase, CaseQuery
+
+    case = db.get(AcquisitionCase, case_id)
+    if not case:
+        raise _not_found(request)
+    _scope_case(user, case, request)
+    if user.get("role") not in ("desk_validator", "approver", "system_admin"):
+        raise HTTPException(status_code=403, detail="Role may not raise a query")
+    prev = case.status
+    if prev == "UNDER_VERIFICATION":
+        case.status = _move("project", prev, "QUERY_RAISED", user.get("role", ""), request)
+    elif prev != "QUERY_RAISED":
+        raise HTTPException(status_code=422, detail="Query can only be raised during verification")
+    query = CaseQuery(case_id=case_id, raised_by=user.get("id"),
+                      question=body.question, status="OPEN")
+    db.add(query)
+    db.commit()
+    _audit(request, user, "CASE_QUERY_RAISED", "acquisition_case", case_id,
+           prev, case.status, {"question": body.question})
+    return {"id": query.id, "status": query.status, "case_status": case.status}
+
+
+@router.post("/cases/{case_id}/queries/{query_id}/respond",
+             dependencies=[Depends(require_permission(ACQUISITION_SUBMIT))])
+def respond_case_query(case_id: str, query_id: int, body: QueryResponseBody,
+                       request: Request, user: dict = Depends(get_current_user),
+                       db=Depends(get_domain_db)):
+    from app.database.models.acquisition import AcquisitionCase, CaseQuery
+
+    case = db.get(AcquisitionCase, case_id)
+    if not case:
+        raise _not_found(request)
+    _scope_case(user, case, request)
+    if user.get("role") not in ("pia", "system_admin"):
+        raise HTTPException(status_code=403, detail="Role may not resubmit")
+    query = db.get(CaseQuery, query_id)
+    if not query or query.case_id != case_id:
+        raise _not_found(request)
+    prev = case.status
+    if prev != "QUERY_RAISED":
+        raise HTTPException(status_code=422, detail="Case must be in QUERY_RAISED")
+    case.status = _move("project", prev, "RESUBMITTED", user.get("role", ""), request)
+    query.response = body.response
+    query.responded_by = user.get("id")
+    query.status = "ANSWERED"
+    db.commit()
+    _audit(request, user, "CASE_QUERY_RESUBMITTED", "acquisition_case", case_id,
+           prev, case.status, {"query_id": query_id, "response": body.response})
+    return {"id": query.id, "status": query.status, "case_status": case.status}
 
 
 @router.get("/cases/mine/list", dependencies=[Depends(require_permission(ACQUISITION_READ))])
@@ -552,12 +633,21 @@ def contest_resolve(case_id: str, request: Request,
              dependencies=[Depends(require_permission(POSSESSION_APPROVE))])
 def possession_approve(case_id: str, request: Request,
                        user: dict = Depends(get_current_user), db=Depends(get_domain_db)):
-    from app.database.models.acquisition import AcquisitionCase, Possession
+    from app.database.models.acquisition import AcquisitionCase, Compensation, Possession
 
     case = db.get(AcquisitionCase, case_id)
     if not case:
         raise _not_found(request)
     _scope_case(user, case, request)
+    compensation = db.query(Compensation).filter(
+        Compensation.case_id == case_id,
+        Compensation.status == "APPROVED",
+    ).first()
+    if not compensation:
+        raise HTTPException(status_code=409, detail={
+            "code": "COMPENSATION_NOT_APPROVED",
+            "message": "Possession cannot be approved before compensation approval",
+        })
     pid = f"POS-{uuid.uuid4().hex[:8].upper()}"
     db.add(Possession(id=pid, case_id=case.id, status="APPROVED",
                       approved_by=user.get("username")))

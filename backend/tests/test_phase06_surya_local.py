@@ -165,6 +165,10 @@ class TestDockerIndependence:
         assert 'method="llamacpp"' in src
 
     def test_runner_env_forces_llamacpp(self, monkeypatch):
+        from app.ocr.core.surya_adapter import check_surya_local
+        probe = check_surya_local()
+        if not probe.get("available"):
+            pytest.skip(f"Surya llama.cpp dependency unavailable: {probe.get('reason')}")
         """Even a hostile outer env cannot route the runner to vLLM/Docker."""
         _clear_surya_env(monkeypatch)
         monkeypatch.setenv("ZAMEENAI_SURYA_LOCAL", "1")

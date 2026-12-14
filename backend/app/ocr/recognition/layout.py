@@ -67,11 +67,40 @@ class _TessdataEnv:
                 os.environ["TESSDATA_PREFIX"] = self._previous
             self._active = False
 
+# BCP-47 / common aliases -> Tesseract traineddata codes
+_BCP47_TO_TESSERACT = {
+    "en": "eng", "hi": "hin", "bn": "ben", "as": "asm", "gu": "guj",
+    "kn": "kan", "ml": "mal", "mr": "mar", "or": "ori", "pa": "pan",
+    "ta": "tam", "te": "tel", "ur": "urd",
+}
+
+def _normalize_tesseract_code(code: str) -> str:
+    c = (code or "").strip().lower().replace("-", "_")
+    if not c:
+        return c
+    if c in _BCP47_TO_TESSERACT:
+        return _BCP47_TO_TESSERACT[c]
+    # already a tesseract code (e.g. eng) or unknown pass-through
+    return c
+
 def check_tesseract_languages(codes: List[str]) -> Tuple[List[str], List[str]]:
-    """Split requested Tesseract codes into (usable, missing)."""
+    """Split requested Tesseract codes into (usable, missing).
+
+    Accepts both Tesseract codes (eng) and BCP-47 app codes (en) to avoid
+    false OCR_LANGUAGE_UNAVAILABLE when callers pass BCP-47.
+    """
     installed = set(available_tesseract_langs())
-    usable = [c for c in codes if c in installed]
-    missing = [c for c in codes if c not in installed]
+    usable: List[str] = []
+    missing: List[str] = []
+    for raw in codes:
+        c = _normalize_tesseract_code(raw)
+        if not c:
+            continue
+        if c in installed:
+            if c not in usable:
+                usable.append(c)
+        else:
+            missing.append(raw)
     return usable, missing
 
 def surya_layout(image_path: str, width: int, height: int) -> Dict[str, Any]:

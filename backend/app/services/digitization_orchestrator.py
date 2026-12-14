@@ -102,7 +102,8 @@ class DigitizationOrchestrator:
     def start_job(self, file_content: bytes, filename: str,
                   created_by: Optional[str] = None,
                   run_pipeline: bool = True,
-                  owner: Optional[dict] = None) -> dict[str, Any]:
+                  owner: Optional[dict] = None,
+                  document_id: Optional[str] = None) -> dict[str, Any]:
         """Ingest a document and start a digitization job.
 
         ``owner`` (the authenticated principal) is bound to the record as soon
@@ -119,7 +120,7 @@ class DigitizationOrchestrator:
                     "ingestion": data, "error_code": data.get("error_code"),
                     "message": "Ingestion failed; pipeline not started."}
         record_id = data.get("record_id", "")
-        document_id = data.get("document_id", "")
+        document_id = document_id or data.get("document_id", "")
         ingestion_id = data.get("ingestion_id", "")
         job_id = f"JOB-{uuid.uuid4().hex[:12].upper()}"
         self._persist_new_job(job_id, record_id, document_id, ingestion_id,
@@ -266,6 +267,7 @@ class DigitizationOrchestrator:
                 record_id=record_id, document_id=document_id, ingestion_id=ingestion_id))
             results["extraction"] = payload
             self._record_phase(job_id, "SEMANTIC_FIELD_EXTRACTION", payload)
+            self._persist_extracted_fields(job_id, record_id, payload)
             if not _phase_ok("SEMANTIC_FIELD_EXTRACTION", payload):
                 return self._fail(job_id, "SEMANTIC_FIELD_EXTRACTION", payload, results, ctx)
 
@@ -437,6 +439,85 @@ class DigitizationOrchestrator:
             except Exception:
                 pass
 
+    def _persist_extracted_fields(self, job_id: Optional[str], record_id: str,
+                                  payload: dict[str, Any]) -> None:
+        """Persist every canonical field, including missing fields as empty rows."""
+        if self.db is None:
+            return
+        try:
+            from app.database.models.land_record import ExtractedField
+            from app.ocr.extraction.terminology import ALL_CANONICAL_FIELDS
+
+            metadata = payload.get("field_metadata") or {}
+            existing = {
+                row.canonical_field_name or row.field_name
+                for row in self.db.query(ExtractedField).filter(
+                    ExtractedField.job_id == job_id).all()
+            }
+            # ensure a land_records row exists so extracted_fields FK is satisfied
+            safe_record_id = None
+            if record_id:
+                from app.database.models.land_record import LandRecord
+                existing_lr = self.db.query(LandRecord.id).filter(LandRecord.id == record_id).first()
+                if existing_lr is None:
+                    try:
+                        doc_id = payload.get("document_id") or (payload.get("extracted_record") or {}).get("document_id")
+                        self.db.add(LandRecord(
+                            id=record_id,
+                            document_id=doc_id,
+                            job_id=job_id,
+                            document_type=payload.get("document_type"),
+                            status="PENDING",
+                        ))
+                        self.db.flush()
+                        existing_lr = True
+                    except Exception:
+                        self.db.rollback()
+                        existing_lr = False
+                if existing_lr:
+                    safe_record_id = record_id
+            for field_name in ALL_CANONICAL_FIELDS:
+                if field_name in existing:
+                    continue
+                item = metadata.get(field_name)
+                item = item if isinstance(item, dict) else {}
+                source = item.get("source") if isinstance(item.get("source"), dict) else {}
+                bbox = source.get("bbox") if isinstance(source.get("bbox"), dict) else None
+                raw = item.get("raw_value")
+                normalized = item.get("normalized_value")
+                value = normalized if normalized is not None else raw
+                status = str(item.get("status", "MISSING")).upper()
+                if status != "EXTRACTED":
+                    # preserve MISSING/UNREADABLE/CONFLICT as EXTRACTED row with confidence 0
+                    if item.get("status") == "MISSING":
+                        status = "MISSING"
+                    elif item.get("status") == "UNREADABLE":
+                        status = "UNREADABLE"
+                    else:
+                        status = "EXTRACTED"
+                self.db.add(ExtractedField(
+                    record_id=safe_record_id,
+                    job_id=job_id,
+                    field_name=field_name,
+                    canonical_field_name=field_name,
+                    raw_value=None if raw is None else str(raw),
+                    normalized_value=None if normalized is None else str(normalized),
+                    value=None if value is None else str(value),
+                    confidence=float(item.get("confidence", 0.0) or 0.0),
+                    method=item.get("method"),
+                    source_page=int(source.get("page", 0) or 0) if source else None,
+                    source_label=source.get("label"),
+                    bounding_box=bbox,
+                    status=status,
+                ))
+            self.db.commit()
+        except Exception:
+            try:
+                self.db.rollback()
+            except Exception:
+                pass
+            logger.warning("Could not persist extracted fields", exc_info=True)
+
     def _persist_hitl(self, session_dict: dict[str, Any]) -> None:
         if self.db is None or not session_dict.get("hitl1_id"):
             return
@@ -459,12 +540,19 @@ class DigitizationOrchestrator:
 
     def _fail(self, job_id: Optional[str], phase: str, payload: dict[str, Any],
               results: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
+        status = str(payload.get("status", "")).upper()
+        error_code = (payload.get("error_code")
+                      or (status if status and status not in ("FAILED", "") else None)
+                      or "PIPELINE_FAILURE")
+        error_message = (payload.get("message") or payload.get("error_message")
+                         or payload.get("detail")
+                         or f"{phase} failed with status {status or 'UNKNOWN'}")
         self._mark_job(job_id, status="FAILED", current_phase=phase,
-                       error_code=payload.get("error_code"),
-                       error_message=payload.get("message") or payload.get("error_message"))
+                       error_code=error_code,
+                       error_message=error_message)
         return {"job_id": job_id, **ctx, "status": "FAILED", "current_phase": phase,
-                "error_code": payload.get("error_code"),
-                "message": payload.get("message") or payload.get("error_message") or f"{phase} failed.",
+                "error_code": error_code,
+                "message": error_message,
                 "results": results}
 
     def _audit(self, actor, action, entity_type, entity_id, **kw) -> None:

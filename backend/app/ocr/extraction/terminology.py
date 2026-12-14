@@ -420,6 +420,21 @@ ALL_CANONICAL_FIELDS: List[str] = [
     "registration.registration_date",
     "registration.issue_date",
     "additional.remarks",
+    "owner.previous_owner",
+    "land.address",
+    "land.boundary_north",
+    "land.boundary_south",
+    "land.boundary_east",
+    "land.boundary_west",
+    "land.encumbrance",
+    "land.court_status",
+    "land.revenue_class",
+    "land.possession_status",
+    "mutation.order_number",
+    "mutation.order_date",
+    "registration.sub_registrar_office",
+    "location.pin_code",
+    "land.boundary_description",
 ]
 
 def canonical_section(field_name: str) -> str:

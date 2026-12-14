@@ -52,23 +52,53 @@ def _redact_for_citizen(user: dict, parcels: list[dict]) -> list[dict]:
     redacted) to avoid enumeration.
     """
     role = user.get("role", "")
-    if role == "system_admin":
-        return parcels
-    if role != "citizen":
+    if role in ("system_admin", "executive"):
         return parcels
     try:
         from app.database.session import _SessionFactory
         from app.database.models.parcel_link import LandRecordParcelLink
+        from app.database.models.access_scope import RecordOwner, RecordAssignment, ProjectMember
+        from app.database.models.acquisition import AcquisitionCase
 
-        allowed = set(user.get("scopes", []))
         db = _SessionFactory()
         try:
-            links = db.query(LandRecordParcelLink).all()
-            allowed_parcels = {str(l.parcel_id) for l in links if l.record_id in allowed} | \
-                {str(l.parcel_code) for l in links if l.record_id in allowed and l.parcel_code}
-            return [p for p in parcels
-                    if str(p.get("id")) in allowed_parcels
-                    or str(p.get("parcel_code")) in allowed_parcels]
+            if role == "citizen":
+                owned = {str(r.record_id) for r in db.query(RecordOwner).filter(
+                    RecordOwner.owner_user_id == str(user.get("id"))).all()}
+                owned.update(str(r) for r in user.get("scopes", []))
+                links = db.query(LandRecordParcelLink).filter(
+                    LandRecordParcelLink.record_id.in_(owned)).all()
+                allowed = {str(l.parcel_id) for l in links if l.parcel_id is not None}
+                allowed.update(str(l.parcel_code) for l in links if l.parcel_code)
+                return [p for p in parcels
+                        if str(p.get("id")) in allowed or str(p.get("parcel_code")) in allowed]
+
+            if role in ("pia", "field_officer", "desk_validator", "approver"):
+                member_project_ids = {str(r.project_id) for r in db.query(ProjectMember).filter(
+                    ProjectMember.user_id == str(user.get("id"))).all()}
+                if role == "field_officer":
+                    from app.database.models.access_scope import FieldAssignment
+                    field_project_parcels = {str(r.parcel_id) for r in db.query(FieldAssignment).filter(
+                        FieldAssignment.field_officer_id == str(user.get("id")),
+                        FieldAssignment.status != "REMOVED").all() if r.parcel_id is not None}
+                else:
+                    field_project_parcels = set()
+                assigned_records = {str(r.record_id) for r in db.query(RecordAssignment).filter(
+                    RecordAssignment.user_id == str(user.get("id")),
+                    RecordAssignment.status == "ASSIGNED").all()}
+                allowed_case_parcels = {str(r.parcel_id) for r in db.query(AcquisitionCase).filter(
+                    AcquisitionCase.project_id.in_(member_project_ids)).all()
+                    if r.parcel_id is not None}
+                assigned_links = db.query(LandRecordParcelLink).filter(
+                    LandRecordParcelLink.record_id.in_(assigned_records)).all() if assigned_records else []
+                allowed = {str(r.parcel_id) for r in assigned_links if r.parcel_id is not None}
+                allowed.update(field_project_parcels)
+                allowed.update(allowed_case_parcels)
+                return [p for p in parcels
+                        if str(p.get("id")) in allowed
+                        or str(p.get("parcel_code")) in allowed
+                        or str(p.get("project_id")) in member_project_ids]
+            return []
         finally:
             db.close()
     except Exception:
@@ -255,7 +285,7 @@ def get_parcel(parcel_id: int, request: Request, user: dict = Depends(get_curren
 
     # Enumeration-safe citizen scoping: unlinked parcels read as not found.
     scoped = _redact_for_citizen(user, [parcel])
-    if user.get("role") == "citizen" and not scoped:
+    if not scoped:
         raise HTTPException(status_code=404, detail={
             "code": "RESOURCE_NOT_FOUND", "message": "Parcel not found",
             "request_id": getattr(getattr(request, "state", None), "request_id", None)})

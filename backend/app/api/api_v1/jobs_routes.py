@@ -26,6 +26,7 @@ def _orch(db=Depends(get_domain_db)) -> DigitizationOrchestrator:
 @router.post("", dependencies=[Depends(require_permission(DIGITIZATION_RUN))])
 async def start_job(request: Request, file: UploadFile = File(...),
                     run_pipeline: bool = Form(True),
+                    document_id: Optional[str] = Form(None),
                     user: dict = Depends(get_current_user),
                     orch: DigitizationOrchestrator = Depends(_orch)):
     from app.core.config import settings
@@ -45,7 +46,7 @@ async def start_job(request: Request, file: UploadFile = File(...),
     try:
         result = orch.start_job(content, file.filename or "document",
                                 created_by=user["username"], run_pipeline=bool(run_pipeline),
-                                owner=user)
+                                owner=user, document_id=document_id)
     except Exception as exc:
         logging.getLogger("zameenai.ownership").error(
             "ownership_bind_failed user=%s error=%s", user.get("id"), exc, exc_info=True)

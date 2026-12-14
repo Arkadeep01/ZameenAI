@@ -90,11 +90,11 @@ def test_job_ingest_only_and_status():
 
 def test_gis_capability_honest_and_links_require_db_or_explicit():
     cap = client.get("/api/gis/links/capability").json()
-    assert cap["automatic_spatial_matching"] is False
+    assert cap["automatic_spatial_matching"] is True
     r = client.post("/api/gis/links",
                     json={"record_id": "LR-TEST", "match_method": "SPATIAL"},
                     headers=_h("pia"))
-    assert r.status_code == 400 and r.json()["error_code"] == "SPATIAL_MATCH_UNSUPPORTED"
+    assert r.status_code == 400 and r.json()["error_code"] == "MISSING_PARCEL"
     # GIS demo parcels are authenticated (GIS.READ) since the RBAC hardening:
     # anonymous reads are 401, authorized reads keep the demo isolation flag.
     anon = client.get("/api/gis/parcels")

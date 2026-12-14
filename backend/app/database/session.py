@@ -1,35 +1,26 @@
-"""Domain session factory with Postgres-first, sqlite-fallback semantics.
+"""Domain session factory — PostgreSQL only (DATABASE_URL mandatory).
 
-The pre-existing ``app.database.connection.get_db`` requires DATABASE_URL
-(used by raw PostGIS GIS routes — correct, they genuinely need Postgres).
-This module serves the new domain tables (documents/jobs/phases/records/
-audit/notifications) and falls back to a local sqlite file so the served
-API and test suite boot without provisioning Postgres. GIS spatial queries
-never use this fallback; they raise an explicit configuration error via
-``connection.get_db`` instead of returning fabricated parcels.
+Serves the domain tables (documents/jobs/phases/records/audit/notifications,
+parcels, projects, acquisition, access scopes). The SQLite fallback is
+removed: the target database is PostgreSQL + PostGIS and the schema is owned
+by Alembic (see backend/alembic). ``init_domain_db`` is intentionally a
+no-op at runtime; migrations create the schema.
 """
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from typing import Iterator
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-_BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
-_SQLITE_PATH = _BACKEND_DIR / "zameenai_domain.db"
+from app.database.connection import DATABASE_URL
 
-
-def _resolve_url() -> tuple[str, dict]:
-    url = os.getenv("DATABASE_URL", "")
-    if url:
-        return url, {"pool_pre_ping": True}
-    return f"sqlite:///{_SQLITE_PATH}", {"connect_args": {"check_same_thread": False}}
-
-
-_DATABASE_URL, _kwargs = _resolve_url()
-_engine = create_engine(_DATABASE_URL, **_kwargs)
+_engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    connect_args={"options": "-c search_path=public,extensions", "connect_timeout": 5},
+)
 _SessionFactory = sessionmaker(autocommit=False, autoflush=False, bind=_engine)
 
 
@@ -38,11 +29,11 @@ def get_engine():
 
 
 def domain_database_url() -> str:
-    return _DATABASE_URL
+    return DATABASE_URL
 
 
 def is_postgres() -> bool:
-    return _DATABASE_URL.startswith("postgresql")
+    return True
 
 
 def get_domain_db() -> Iterator[Session]:
@@ -54,16 +45,12 @@ def get_domain_db() -> Iterator[Session]:
 
 
 def init_domain_db() -> None:
-    from app.database.base import Base  # noqa: PLC0415 (avoid circular import)
-    import app.database.models  # noqa: PLC0415,F401 (register tables)
+    """Schema is owned by Alembic; nothing to create at runtime.
 
-    if is_postgres():
-        Base.metadata.create_all(bind=_engine)
-        return
-    # sqlite fallback: only portable domain tables (PostGIS land_parcels/
-    # projects require SpatiaLite functions; they are Postgres-only by
-    # design and must never be faked into sqlite).
-    tables = [t for t in Base.metadata.tables.values()
-              if t.name not in ("land_parcels", "projects", "spatial_ref_sys",
-                                "geography_columns", "geometry_columns")]
-    Base.metadata.create_all(bind=_engine, tables=tables)
+    Kept as a compat hook so existing callers (main.py) keep working. Tables
+    must be provisioned via ``alembic upgrade head`` before the app serves
+    traffic. Development seed identities are mirrored into the users table so
+    foreign-key-backed scope rows stay satisfiable; production is untouched.
+    """
+    from app.database.dev_identity import sync_dev_users
+    sync_dev_users()

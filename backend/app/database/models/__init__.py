@@ -16,5 +16,17 @@ from app.database.models.acquisition import (
     Objection,
     Possession,
     RecordFreeze,
+    CaseQuery,
+    FundDeposit,
+    ObjectionHearing,
+    AwardComponent,
     RnrPackage,
 )
+from app.database.models.access_scope import (
+    ProjectMember,
+    RecordAssignment,
+    RecordProjectScope,
+    FieldAssignment,
+    RecordOwner,
+)
+from app.database.models.land_record import FieldCorrection

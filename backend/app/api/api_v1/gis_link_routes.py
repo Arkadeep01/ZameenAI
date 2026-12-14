@@ -62,3 +62,16 @@ def links_for_record(record_id: str, request: Request, db=Depends(get_domain_db)
     ScopeService.check(user, record_id=record_id, request=request)
     return {"record_id": record_id, "links": GisService(db).links_for_record(record_id),
             "capability": capability()}
+
+
+@router.post("/records/{record_id}/auto", dependencies=[Depends(require_permission(GIS_UPDATE))])
+def auto_match_record(record_id: str, request: Request, db=Depends(get_domain_db),
+                      user: dict = Depends(get_current_user)):
+    from app.core.scopes import ScopeService
+
+    ScopeService.check(user, record_id=record_id, request=request)
+    service = GisService(db)
+    identifier = service.identifier_match(record_id, created_by=user["username"])
+    spatial = service.spatial_match(record_id, created_by=user["username"])
+    return {"record_id": record_id, "identifier": identifier, "spatial": spatial,
+            "capability": capability()}

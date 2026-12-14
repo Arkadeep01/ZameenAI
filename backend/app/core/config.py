@@ -41,9 +41,8 @@ class Settings(BaseSettings):
     DB_HOST: str = "localhost"
     DB_PORT: int = 5432
 
-    # Optional full URL (Supabase/Postgres). When absent the domain layer
-    # falls back to a local sqlite file so the served API boots without a
-    # live database; GIS raw-SQL routes still require Postgres explicitly.
+    # Full PostgreSQL URL is mandatory (no SQLite fallback).
+    # Example: postgresql+psycopg2://postgres:password@localhost:5432/zameenai
     DATABASE_URL: str = ""
 
     ALLOWED_HOSTS: str = "localhost,127.0.0.1"

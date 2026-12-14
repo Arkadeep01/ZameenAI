@@ -35,3 +35,30 @@ def client():
     flask_app.config["TESTING"] = True
     with flask_app.test_client() as client:
         yield client
+
+
+@pytest.fixture
+def requires_db():
+    """Skip database-dependent tests when PostgreSQL is unreachable.
+
+    Ensures tests fail fast instead of hanging for minutes on a dead
+    database connection. Use this fixture in any test that touches the
+    live PostgreSQL/PostGIS database.
+    """
+    import time
+
+    from app.database.connection import _get_session_factory, DATABASE_URL
+
+    host = DATABASE_URL.rsplit("@", 1)[-1] if "@" in DATABASE_URL else DATABASE_URL
+    deadline = time.time() + 5
+    last_error = None
+    while time.time() < deadline:
+        try:
+            SessionFactory = _get_session_factory()
+            with SessionFactory() as db:
+                db.execute("SELECT 1")
+            return
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
+            time.sleep(0.5)
+    pytest.skip(f"PostgreSQL not reachable ({host}): {last_error}")

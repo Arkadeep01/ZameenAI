@@ -93,10 +93,14 @@ async def get_current_user(
             db = _SessionFactory()
             try:
                 from app.database.models.user import User
+                from app.database.models.access_scope import ProjectMember
 
                 row = db.get(User, user_id)
                 if row is not None:
-                    user["project_ids"] = []
+                    user["project_ids"] = [
+                        str(p.project_id) for p in db.query(ProjectMember).filter(
+                            ProjectMember.user_id == user_id).all()
+                    ]
                     user["scopes"] = []
                     attached = True
             finally:

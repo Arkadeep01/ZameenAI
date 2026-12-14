@@ -126,18 +126,48 @@ class WorkflowService:
             "completeness_score": conf_d.get("completeness_score", 0.0),
             "verified_by": verified_by,
         }
+        fields_map = conf_d.get("fields") or conf_d.get("field_assessments") or {}
+        canonical_json = {}
+        for name, assessment in (fields_map.items() if isinstance(fields_map, dict) else []):
+            if isinstance(assessment, dict):
+                canonical_json[name] = assessment.get("normalized_value") or assessment.get("value")
+        canonical["fields"] = canonical_json
         if self.db is not None:
             try:
                 import json as _json
-                from app.database.models.land_record import LandRecord
+                from app.database.models.land_record import LandRecord, ExtractedField
                 from app.repositories.domain_repositories import LandRecordRepository
+                get = lambda key: canonical_json.get(key)
                 LandRecordRepository(self.db).upsert_record(LandRecord(
                     id=record_id, document_id=canonical["document_id"],
                     document_type=None, status="VERIFIED",
                     confidence=canonical["overall_confidence"],
                     completeness=canonical["completeness_score"],
                     payload=_json.dumps(canonical, ensure_ascii=False),
-                    verified_by=verified_by))
+                    verified_by=verified_by,
+                    khasra=get("land.khasra_number"),
+                    khata=get("land.khata_number"),
+                    village=get("location.village"),
+                    district=get("location.district"),
+                    state=get("location.state"),
+                    owner_name=get("owner.name"),
+                    area=float(get("land.area")) if str(get("land.area") or "").replace(".", "", 1).isdigit() else None,
+                    area_unit=get("land.area_unit"),
+                    canonical_json=canonical_json))
+                rows = self.db.query(ExtractedField).filter(
+                    ExtractedField.record_id.is_(None),
+                    ExtractedField.job_id.is_not(None),
+                ).all()
+                for row in rows:
+                    if row.job_id:
+                        job = self.db.execute(
+                            __import__("sqlalchemy").text(
+                                "SELECT record_id FROM digitization_jobs WHERE id=:job_id"
+                            ), {"job_id": row.job_id}
+                        ).fetchone()
+                        if job and job[0] == record_id:
+                            row.record_id = record_id
+                self.db.commit()
             except Exception:
                 try:
                     self.db.rollback()

@@ -32,6 +32,10 @@ class TestPhase01ToPhase02ToPhase03Chain:
         self.ingestion_service = DocumentIngestionService(storage_dir=Path(self.temp_dir))
         self.quality_service = DocumentQualityCheckService(storage_dir=Path(self.temp_dir))
         self.preprocessing_service = AIDocumentPreprocessingService(storage_dir=Path(self.temp_dir))
+        self.preprocessing_service.processing_dir = Path(self.temp_dir) / "processing" / "phase_03"
+        self.preprocessing_service.evidence_dir = Path(self.temp_dir) / "processing" / "phase_03_evidence"
+        self.preprocessing_service.processing_dir.mkdir(parents=True, exist_ok=True)
+        self.preprocessing_service.evidence_dir.mkdir(parents=True, exist_ok=True)
 
     def teardown_method(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)

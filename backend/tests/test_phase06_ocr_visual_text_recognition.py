@@ -631,6 +631,12 @@ class TestRegionTableConfidenceEvidence:
             input_paths=[str(sample)], run_artifacts=False)
 
     def test_12_header_region_preserved(self, service):
+        from shutil import which
+        sample = Path("uploads/samples/test sample english medium.png")
+        if not sample.exists():
+            pytest.skip("Tesseract and sample image dependency unavailable: sample image missing")
+        if not which("tesseract"):
+            pytest.skip("Tesseract dependency unavailable")
         result = self._sample_result(service)
         types = {r.type for r in result.pages[0].regions}
         assert "HEADER" in types
@@ -638,6 +644,12 @@ class TestRegionTableConfidenceEvidence:
         assert header.bbox.width > 0 and header.bbox.height > 0
 
     def test_13_table_region_preserved(self, service):
+        from shutil import which
+        sample = Path("uploads/samples/test sample english medium.png")
+        if not sample.exists():
+            pytest.skip("Tesseract and sample image dependency unavailable: sample image missing")
+        if not which("tesseract"):
+            pytest.skip("Tesseract dependency unavailable")
         result = self._sample_result(service)
         page = result.pages[0]
         assert "MAIN_TABLE" in {r.type for r in page.regions}

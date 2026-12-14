@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.core.logging_config import configure_logging
+from app.database.connection import verify_connection
 from app.api.api_v1.api import api_router
 
 
@@ -60,6 +61,8 @@ async def _request_id(request: Request, call_next):
 
 @app.on_event("startup")
 def _init_domain_db() -> None:
+    # Fail fast if the database is missing or unreachable.
+    verify_connection()
     try:
         from app.database.session import init_domain_db
         init_domain_db()
@@ -68,7 +71,9 @@ def _init_domain_db() -> None:
         logging.getLogger(__name__).warning("domain DB init failed", exc_info=True)
 
 
-try:  # Ensure tables exist even when lifespan events are skipped (tests).
+# Schema is provisioned by Alembic (``alembic upgrade head``), not by
+# create_all, so the import-time table creation hook is retired.
+try:  # pragma: no cover - kept for compat when lifespan events are skipped
     from app.database.session import init_domain_db as _init_now
     _init_now()
 except Exception:

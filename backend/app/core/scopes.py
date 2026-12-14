@@ -10,15 +10,27 @@ Scopes (minimum):
 Fail-closed + enumeration-safe: scope denials raise 404 (RESOURCE_NOT_FOUND)
 so callers cannot distinguish "missing" from "forbidden". Permission denials
 remain 403 PERMISSION_DENIED (capability, not existence).
+
+Assignment policy (C2/C8):
+- FIELD_OFFICER / DESK_VALIDATOR need an explicit, active assignment row for
+  the record. A project membership alone never grants record access.
+- APPROVER needs an explicit authority row (fail closed even with no rows).
+- Database failures deny access; they are logged and never treated as "no
+  assignment" that could grant fallback access.
+- Project bindings live in ``record_project_scopes`` so they never require a
+  synthetic user; ``record_assignments`` only references real parents.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional
 
 from fastapi import HTTPException, Request, status
 
 from app.core.roles import APPROVER, CITIZEN, DESK_VALIDATOR, EXECUTIVE, FIELD_OFFICER, \
     PIA, SYSTEM_ADMIN
+
+logger = logging.getLogger("zameenai.scopes")
 
 # Roles whose authority is bounded by a project assignment. Roles outside this
 # set (executive) hold jurisdiction-wide read scope and are kept write-free by
@@ -30,58 +42,223 @@ PROJECT_SCOPED_ROLES = (PIA, FIELD_OFFICER, DESK_VALIDATOR, APPROVER)
 # out-of-project users instead of silently allowing unknown bindings.
 DEFAULT_PROJECT_ID = "1"
 
-# Assignment maps (DB-backed later; in-memory seed for file-truth records).
-# record_id -> {"project_id": str, "assignees": [user_id], "authority": [user_id]}
-_RECORD_ASSIGNMENTS: dict[str, dict[str, Any]] = {}
-# project_id -> {user_id, ...} membership for project creation/assignment.
-_PROJECT_MEMBERS: dict[str, set[str]] = {}
+
+def _seed_allowed() -> bool:
+    """Destructive seeding is a development/test-only capability."""
+    from app.core.config import settings
+    return bool(getattr(settings, "DEBUG", False))
+
+
+def _ensure_synthetic_record(record_id: str, document_id: str = "") -> None:
+    """Create a minimal controlled record so seeded rows satisfy FKs."""
+    from app.database.session import _SessionFactory
+    from app.database.models.land_record import LandRecord
+    db = _SessionFactory()
+    try:
+        if db.get(LandRecord, str(record_id)) is None:
+            db.add(LandRecord(id=str(record_id),
+                              document_id=document_id or f"DOC-{record_id}",
+                              status="EXTRACTED"))
+            db.commit()
+    finally:
+        db.close()
+
+
+def _upsert_project_scope(record_id: str, project_id: str) -> None:
+    from app.database.session import _SessionFactory
+    from app.database.models.access_scope import RecordProjectScope
+    db = _SessionFactory()
+    try:
+        row = db.get(RecordProjectScope, str(record_id))
+        if row is None:
+            db.add(RecordProjectScope(record_id=str(record_id),
+                                      project_id=str(project_id or DEFAULT_PROJECT_ID)))
+        elif str(row.project_id or "") != str(project_id):
+            logger.warning("record already bound to a different project",
+                           extra={"record_id": str(record_id),
+                                  "existing": str(row.project_id),
+                                  "requested": str(project_id)})
+            return
+        db.commit()
+    finally:
+        db.close()
 
 
 def seed_assignment(record_id: str, *, project_id: str = DEFAULT_PROJECT_ID,
                     assignees: Optional[list[str]] = None,
                     authority: Optional[list[str]] = None) -> None:
-    _RECORD_ASSIGNMENTS[record_id] = {
-        "project_id": str(project_id or DEFAULT_PROJECT_ID),
-        "assignees": list(assignees or []),
-        "authority": list(authority or []),
-    }
+    """Test/seed-only helper: replace the assignment set for a record.
+
+    Destructive replacement is gated to development/test (``DEBUG``). Runtime
+    callers must use :func:`bind_record_project` / :func:`assign_record`,
+    which never delete existing assignments.
+    """
+    if not _seed_allowed():
+        raise RuntimeError(
+            "seed_assignment is restricted to development/test execution")
+    assignees = list(assignees or [])
+    authority = list(authority or [])
+    try:
+        _ensure_synthetic_record(record_id)
+        from app.database.session import _SessionFactory
+        from app.database.models.access_scope import RecordAssignment
+        db = _SessionFactory()
+        try:
+            removed = db.query(RecordAssignment).filter(
+                RecordAssignment.record_id == str(record_id)).delete()
+            db.commit()
+            logger.info("seed_assignment cleared assignments",
+                        extra={"record_id": str(record_id), "removed": removed})
+        finally:
+            db.close()
+        _upsert_project_scope(record_id, str(project_id))
+    except Exception:
+        logger.exception("seed_assignment cleanup failed",
+                         extra={"record_id": str(record_id)})
+        raise
+    for user_id in assignees + authority:
+        role = APPROVER if user_id in authority else ""
+        assign_record(record_id, user_id, role=role, project_id=str(project_id))
 
 
 def assign_record(record_id: str, user_id: str, *, role: str = "",
                   project_id: Optional[str] = None) -> dict[str, Any]:
-    """Assign a record to a user, creating the assignment if needed.
+    """Assign a record to a real user, creating the assignment if needed.
 
-    The assignee is added to the assignment list. Approver assignments also
-    grant freeze/authority scope, because an approver may only act on records
-    they are explicitly listed on.
+    Never deletes or replaces other assignments. Raises on persistence
+    failure so callers cannot report success for an unpersisted assignment.
     """
-    info = _RECORD_ASSIGNMENTS.setdefault(str(record_id), {
-        "project_id": str(project_id or DEFAULT_PROJECT_ID),
-        "assignees": [],
-        "authority": [],
-    })
-    if project_id:
-        info["project_id"] = str(project_id)
-    if user_id and user_id not in info["assignees"]:
-        info["assignees"].append(user_id)
-    if role == APPROVER and user_id and user_id not in info["authority"]:
-        info["authority"].append(user_id)
-    return dict(info)
+    if not user_id:
+        raise ValueError("user_id is required for a record assignment")
+    try:
+        from app.database.session import _SessionFactory
+        from app.database.models.access_scope import RecordAssignment, RecordProjectScope
+        from app.database.models.land_record import LandRecord
+        from app.database.models.user import User
+        db = _SessionFactory()
+        try:
+            if db.get(LandRecord, str(record_id)) is None:
+                raise ValueError(f"record does not exist: {record_id}")
+            if db.get(User, str(user_id)) is None:
+                raise ValueError(f"user does not exist: {user_id}")
+            existing = db.query(RecordAssignment).filter(
+                RecordAssignment.record_id == str(record_id),
+                RecordAssignment.user_id == str(user_id),
+                RecordAssignment.status == "ASSIGNED",
+            ).first()
+            if existing is None:
+                db.add(RecordAssignment(record_id=str(record_id),
+                                        user_id=str(user_id),
+                                        project_id=str(project_id or DEFAULT_PROJECT_ID),
+                                        assigned_by=None, status="ASSIGNED",
+                                        role=role or None))
+                db.commit()
+            elif role:
+                existing.role = role
+                db.commit()
+            scope = db.get(RecordProjectScope, str(record_id))
+            effective_project = str((scope.project_id if scope else None)
+                                    or project_id or DEFAULT_PROJECT_ID)
+            rows = db.query(RecordAssignment).filter(
+                RecordAssignment.record_id == str(record_id),
+                RecordAssignment.status == "ASSIGNED").all()
+            info = {"project_id": effective_project,
+                    "assignees": [str(row.user_id) for row in rows],
+                    "authority": [str(row.user_id) for row in rows
+                                  if row.role == APPROVER]}
+        finally:
+            db.close()
+    except Exception:
+        logger.exception("assignment persistence failed",
+                         extra={"record_id": str(record_id), "user_id": str(user_id)})
+        raise
+    return info
+
+
+def bind_record_project(record_id: str, project_id: str = DEFAULT_PROJECT_ID,
+                        document_id: str = "") -> None:
+    """Persist a record's project binding (runtime, non-destructive).
+
+    The canonical record must exist before dependent scope rows; ingestion
+    creates the minimal record here when it has not been materialised yet.
+    """
+    if not record_id:
+        return
+    try:
+        _ensure_synthetic_record(record_id, document_id=document_id)
+        _upsert_project_scope(record_id, str(project_id or DEFAULT_PROJECT_ID))
+    except Exception:
+        logger.exception("record project binding failed",
+                         extra={"record_id": str(record_id)})
+        raise
 
 
 def bind_project(project_id: str, user_id: str) -> None:
-    """Record membership of a user in a project (project creator / assignee)."""
+    """Record membership of a user in a project (project creator / assignee).
+
+    A membership can only reference a real, authoritative user. Unknown
+    principals are refused (logged, no access granted) rather than fabricating
+    identity rows.
+    """
     if not project_id or not user_id:
         return
-    _PROJECT_MEMBERS.setdefault(str(project_id), set()).add(str(user_id))
+    try:
+        from app.database.session import _SessionFactory
+        from app.database.models.user import User
+        from app.database.models.access_scope import ProjectMember
+        db = _SessionFactory()
+        try:
+            if db.get(User, str(user_id)) is None:
+                logger.warning("refusing project membership for unknown user",
+                               extra={"project_id": str(project_id),
+                                      "user_id": str(user_id)})
+                return
+            if not db.query(ProjectMember).filter(
+                    ProjectMember.project_id == str(project_id),
+                    ProjectMember.user_id == str(user_id)).first():
+                db.add(ProjectMember(project_id=str(project_id), user_id=str(user_id),
+                                     role="MEMBER"))
+                db.commit()
+        finally:
+            db.close()
+    except Exception:
+        logger.exception("project membership persistence failed",
+                         extra={"project_id": str(project_id), "user_id": str(user_id)})
+        raise
 
 
 def project_members(project_id: str) -> set[str]:
-    return set(_PROJECT_MEMBERS.get(str(project_id), set()))
+    from app.database.session import _SessionFactory
+    from app.database.models.access_scope import ProjectMember
+    db = _SessionFactory()
+    try:
+        return {str(row.user_id) for row in db.query(ProjectMember).filter(
+            ProjectMember.project_id == str(project_id)).all()}
+    finally:
+        db.close()
 
 
 def assignment_for(record_id: str) -> Optional[dict[str, Any]]:
-    return _RECORD_ASSIGNMENTS.get(record_id)
+    from app.database.session import _SessionFactory
+    from app.database.models.access_scope import RecordAssignment, RecordProjectScope
+    db = _SessionFactory()
+    try:
+        rows = db.query(RecordAssignment).filter(
+            RecordAssignment.record_id == str(record_id),
+            RecordAssignment.status == "ASSIGNED").all()
+        scope = db.get(RecordProjectScope, str(record_id))
+        if not rows and scope is None:
+            return None
+        proj = str((scope.project_id if scope else None)
+                   or (rows[0].project_id if rows else None)
+                   or DEFAULT_PROJECT_ID)
+        return {
+            "assignees": [str(row.user_id) for row in rows],
+            "authority": [str(row.user_id) for row in rows if row.role == APPROVER],
+            "project_id": proj,
+        }
+    finally:
+        db.close()
 
 
 def _project_in_scope(user: dict[str, Any], project_id: Optional[str],
@@ -89,9 +266,15 @@ def _project_in_scope(user: dict[str, Any], project_id: Optional[str],
     """Strict project membership check for PROJECT_SCOPED_ROLES (fail closed)."""
     if user.get("role") not in PROJECT_SCOPED_ROLES:
         return  # jurisdiction-scoped read roles (executive) handled by permissions
-    assigned = {str(p) for p in user.get("project_ids", [])}
-    members = project_members(str(project_id))
     target = str(project_id)
+    assigned = {str(p) for p in user.get("project_ids", [])}
+    try:
+        members = project_members(target)
+    except Exception:
+        # A database failure must never grant access.
+        logger.exception("project scope lookup failed; denying",
+                         extra={"project_id": target, "user_id": user.get("id")})
+        raise _not_found(request)
     if user.get("id") in members or target in assigned:
         return
     raise _not_found(request)
@@ -129,22 +312,27 @@ class ScopeService:
             _project_in_scope(user, project_id, request)
             return
         if record_id is not None:
-            info = assignment_for(record_id)
+            try:
+                info = assignment_for(record_id)
+            except Exception:
+                logger.exception("record scope lookup failed; denying",
+                                 extra={"record_id": str(record_id),
+                                        "user_id": user.get("id")})
+                raise _not_found(request)
             effective_project = str((info or {}).get("project_id") or DEFAULT_PROJECT_ID)
             _project_in_scope(user, effective_project, request)
-            if info is None:
+            if role in (FIELD_OFFICER, DESK_VALIDATOR):
+                # Explicit active assignment required; no project-wide fallback.
+                if info is None or user.get("id") not in set(info.get("assignees", [])):
+                    raise _not_found(request)
                 return
-            # Field/validator assignment check: if assignees listed and
-            # user not among them, deny safely.
-            assignees = set(info.get("assignees", []))
-            if assignees and role in (FIELD_OFFICER, DESK_VALIDATOR) \
-                    and user.get("id") not in assignees:
-                raise _not_found(request)
-            # Approver authority scope: an approver must be explicitly listed.
-            # This fails closed - an unlisted (or empty) authority list grants
-            # nobody freeze/approval rights, because freezing is a legal hold.
-            if role == APPROVER and user.get("id") not in set(info.get("authority", [])):
-                raise _not_found(request)
+            if role == APPROVER:
+                # Approver must be explicitly listed in the authority list.
+                if info is None or user.get("id") not in set(info.get("authority", [])):
+                    raise _not_found(request)
+                return
+            # PIA: project membership is sufficient (assignment optional).
+            return
         return
 
     @staticmethod
@@ -160,18 +348,17 @@ class ScopeService:
             return []
         out = []
         for r in record_ids:
-            info = assignment_for(r)
-            effective_project = str((info or {}).get("project_id") or DEFAULT_PROJECT_ID)
             try:
+                info = assignment_for(r)
+                effective_project = str((info or {}).get("project_id") or DEFAULT_PROJECT_ID)
                 _project_in_scope(user, effective_project)
-            except HTTPException:
+            except Exception:
                 continue
-            if info is not None:
-                assignees = set(info.get("assignees", []))
-                if assignees and role in (FIELD_OFFICER, DESK_VALIDATOR) \
-                        and user.get("id") not in assignees:
+            if role in (FIELD_OFFICER, DESK_VALIDATOR):
+                if info is None or user.get("id") not in set(info.get("assignees", [])):
                     continue
-                if role == APPROVER and user.get("id") not in set(info.get("authority", [])):
+            elif role == APPROVER:
+                if info is None or user.get("id") not in set(info.get("authority", [])):
                     continue
             out.append(r)
         return out

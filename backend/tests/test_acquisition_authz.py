@@ -61,7 +61,7 @@ def _seed_record(record_id: str, **kw) -> None:
     db = _SessionFactory()
     try:
         if db.get(LandRecord, record_id) is None:
-            db.add(LandRecord(id=record_id, document_id=kw.get("document_id", "DOC-X"),
+            db.add(LandRecord(id=record_id, document_id=kw.get("document_id", f"DOC-{record_id}"),
                               status=kw.get("status", "EXTRACTED")))
             db.commit()
     finally:
@@ -133,7 +133,7 @@ def test_project_approve_requires_approver_permission():
 def test_freeze_requires_existing_in_scope_record_and_justification():
     record_id = "LR-FREEZE-1"
     _seed_record(record_id)
-    scopes_mod.seed_assignment(record_id, project_id="1", authority=["u-approver"])
+    scopes_mod.seed_assignment(record_id, project_id="1", assignees=["u-field", "u-validator"], authority=["u-approver"])
 
     # unknown record -> 404, never a fabricated freeze
     unknown = client.post("/api/acquisition/records/LR-NOT-REAL/freeze",
@@ -154,7 +154,7 @@ def test_freeze_requires_existing_in_scope_record_and_justification():
 def test_frozen_record_rejects_field_update():
     record_id = "LR-FROZEN-UPDATE"
     _seed_record(record_id, status="EXTRACTED")
-    scopes_mod.seed_assignment(record_id, project_id="1", authority=["u-approver"])
+    scopes_mod.seed_assignment(record_id, project_id="1", assignees=["u-field", "u-validator"], authority=["u-approver"])
     frozen = client.post(f"/api/acquisition/records/{record_id}/freeze",
                          json={"text": "frozen for litigation"}, headers=_h("approver"))
     assert frozen.status_code == 200, frozen.text
@@ -344,7 +344,7 @@ def test_project_approve_on_wrong_state_is_invalid_transition():
 
 def test_workflow_assignment_is_role_gated():
     _seed_record("LR-ASSIGN-1")
-    scopes_mod.seed_assignment("LR-ASSIGN-1", project_id="1")
+    scopes_mod.seed_assignment("LR-ASSIGN-1", project_id="1", assignees=["u-validator"])
     denied = client.post("/api/workflow/records/LR-ASSIGN-1/assign",
                          params={"assignee_id": "u-field"}, headers=_h("citizen"))
     assert denied.status_code in (403, 404)
@@ -361,7 +361,7 @@ def test_workflow_assignment_is_role_gated():
 def test_workflow_assignment_persists_and_grants_scope():
     """A successful assignment must be stored and actually widen access."""
     _seed_record("LR-ASSIGN-2")
-    scopes_mod.seed_assignment("LR-ASSIGN-2", project_id="1")
+    scopes_mod.seed_assignment("LR-ASSIGN-2", project_id="1", assignees=["u-validator"])
     # field officer is not a member of the record's project and not an
     # assignee, so the record is out of scope.
     field = {"id": "u-field", "username": "field", "role": "field_officer",
@@ -382,7 +382,7 @@ def test_workflow_assignment_persists_and_grants_scope():
 
 def test_workflow_assignment_rejects_unknown_principal():
     _seed_record("LR-ASSIGN-3")
-    scopes_mod.seed_assignment("LR-ASSIGN-3", project_id="1")
+    scopes_mod.seed_assignment("LR-ASSIGN-3", project_id="1", assignees=["u-validator"])
     r = client.post("/api/workflow/records/LR-ASSIGN-3/assign",
                     params={"assignee_id": "u-ghost-user"}, headers=_h("validator"))
     assert r.status_code == 404, r.text
@@ -394,7 +394,7 @@ def test_workflow_assignment_rejects_unknown_principal():
 def test_workflow_assignment_grants_approver_freeze_authority():
     """An approver may only freeze records they are explicitly assigned to."""
     _seed_record("LR-ASSIGN-4")
-    scopes_mod.seed_assignment("LR-ASSIGN-4", project_id="1")
+    scopes_mod.seed_assignment("LR-ASSIGN-4", project_id="1", assignees=["u-validator"])
     # u-approver is not yet listed -> denied
     blocked = client.post("/api/acquisition/records/LR-ASSIGN-4/freeze",
                           json={"text": "unauthorised freeze"}, headers=_h("approver"))

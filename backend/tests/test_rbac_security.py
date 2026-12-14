@@ -131,6 +131,21 @@ def _user(role: str, user_id: str, project_ids=None, scopes=None) -> dict:
             "project_ids": project_ids or [], "scopes": scopes or []}
 
 
+def _ensure_user(user_id: str, role: str) -> None:
+    """Persist a real identity so assignment FKs hold in tests."""
+    from app.database.models.user import User
+    from app.database.session import _SessionFactory
+
+    db = _SessionFactory()
+    try:
+        if db.get(User, user_id) is None:
+            db.add(User(id=user_id, username=user_id, password_hash="!",
+                        role=role, is_active=True))
+            db.commit()
+    finally:
+        db.close()
+
+
 def test_citizen_scope_isolation_is_enumeration_safe():
     a = _user(CITIZEN, "u-cit-a", scopes=["LR-A"])
     b = _user(CITIZEN, "u-cit-b", scopes=["LR-B"])
@@ -179,6 +194,8 @@ def test_field_officer_respects_record_assignment():
 def test_approver_authority_list_is_enforced():
     a1 = _user(APPROVER, "u-app-1", project_ids=["1"])
     a2 = _user(APPROVER, "u-app-2", project_ids=["1"])
+    _ensure_user("u-app-1", APPROVER)
+    _ensure_user("u-app-2", APPROVER)
     scopes_mod.seed_assignment("LR-AUTH", project_id="1", authority=["u-app-1"])
     scopes_mod.ScopeService.check(a1, record_id="LR-AUTH")
     with pytest.raises(Exception) as exc:

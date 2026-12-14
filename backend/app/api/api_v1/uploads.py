@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import uuid
+import hashlib
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
@@ -58,6 +59,65 @@ async def upload_file(request: Request, file: UploadFile = File(...),
     except Exception:
         raise _fail("UPLOAD_FAILED", "Could not store upload", 500, request)
 
+    document_id = f"DOC-{uuid.uuid4().hex[:16].upper()}"
+    sha256 = hashlib.sha256(content).hexdigest()
+    try:
+        from app.database.session import _SessionFactory
+        from app.database.models.document import Document
+
+        db = _SessionFactory()
+        try:
+            owner_id = user.get("id")
+            if owner_id:
+                from app.database.models.user import User
+                if db.get(User, str(owner_id)) is None:
+                    owner_id = None
+            row = Document(
+                id=document_id,
+                record_id=f"REC-{uuid.uuid4().hex[:12].upper()}",
+                ingestion_id=f"ING-{uuid.uuid4().hex[:12].upper()}",
+                filename=unique_filename,
+                original_filename=filename,
+                mime_type=file.content_type,
+                content_type=file.content_type,
+                size_bytes=len(content),
+                sha256=sha256,
+                stored_path=str(file_path),
+                owner_id=owner_id,
+                status="UPLOADED",
+                created_by=user.get("username") or user.get("id"),
+            )
+            db.add(row)
+            db.commit()
+            db.execute(
+                __import__("sqlalchemy").text(
+                    "UPDATE documents SET filename=:filename, original_filename=:original_filename, "
+                    "stored_path=:stored_path, sha256=:sha256, size_bytes=:size_bytes "
+                    "WHERE id=:document_id"
+                ),
+                {
+                    "filename": unique_filename,
+                    "original_filename": filename,
+                    "stored_path": str(file_path),
+                    "sha256": sha256,
+                    "size_bytes": len(content),
+                    "document_id": document_id,
+                },
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+            try:
+                file_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+            raise
+        finally:
+            db.close()
+    except Exception:
+        raise _fail("UPLOAD_PERSIST_FAILED",
+                    "File was stored but document metadata could not be persisted", 500, request)
+
     # Audit (best-effort here; failures must not lose the upload but must be
     # visible — surfaced in response meta, never silent).
     audit_ok = True
@@ -82,6 +142,7 @@ async def upload_file(request: Request, file: UploadFile = File(...),
     return {
         "message": "File uploaded successfully",
         "filename": unique_filename,  # opaque id only — never absolute path
+        "document_id": document_id,
         "size_bytes": len(content),
         "audit_recorded": audit_ok,
     }

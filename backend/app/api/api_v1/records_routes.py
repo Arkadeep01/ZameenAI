@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from typing import Optional
+from sqlalchemy import func
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -87,6 +88,12 @@ class RecordUpdateBody(BaseModel):
     verified_by: Optional[str] = None
 
 
+class FieldCorrectionBody(BaseModel):
+    field_name: str = Field(..., min_length=1)
+    value: str = Field(..., min_length=1)
+    reason: str = Field(..., min_length=1)
+
+
 @router.get("/records/{record_id}", dependencies=[Depends(require_permission(LAND_RECORD_READ))])
 def get_record(record_id: str, request: Request, user: dict = Depends(get_current_user),
                db=Depends(get_domain_db)):
@@ -128,6 +135,42 @@ def update_record(record_id: str, body: RecordUpdateBody, request: Request,
     return {"id": row.id, "status": row.status}
 
 
+@router.patch("/records/{record_id}/fields",
+              dependencies=[Depends(require_permission(LAND_RECORD_UPDATE))])
+def correct_field(record_id: str, body: FieldCorrectionBody, request: Request,
+                  user: dict = Depends(get_current_user), db=Depends(get_domain_db)):
+    from app.core.scopes import ScopeService
+    from app.database.models.land_record import ExtractedField, FieldCorrection
+
+    ScopeService.check(user, record_id=record_id, request=request)
+    if _is_frozen(record_id):
+        raise HTTPException(status_code=423, detail={
+            "code": "RECORD_FROZEN", "message": "Record is frozen; request unfreeze first",
+            "request_id": getattr(getattr(request, "state", None), "request_id", None)})
+    field = db.query(ExtractedField).filter(
+        ExtractedField.record_id == record_id,
+        (ExtractedField.canonical_field_name == body.field_name)
+        | (ExtractedField.field_name == body.field_name),
+    ).first()
+    if not field:
+        raise _not_found(request)
+    old_value = field.value
+    field.value = body.value
+    field.normalized_value = body.value
+    field.status = "CORRECTED"
+    field.last_changed_by = user.get("username") or user.get("id")
+    field.last_changed_at = func.now()
+    db.add(FieldCorrection(field_id=field.id, old_value=old_value,
+                           new_value=body.value, reason=body.reason,
+                           user_id=user.get("id")))
+    db.commit()
+    _audit(request, user, "EXTRACTED_FIELD_CORRECTED", "land_record", record_id,
+           meta={"field_name": body.field_name, "old_value": old_value,
+                 "new_value": body.value, "reason": body.reason})
+    return {"status": "SUCCESS", "record_id": record_id,
+            "field_name": body.field_name, "value": body.value}
+
+
 @router.get("/documents/{document_id}",
             dependencies=[Depends(require_permission(DOCUMENT_READ))])
 def get_document(document_id: str, request: Request, user: dict = Depends(get_current_user),
@@ -157,9 +200,30 @@ def download_document(document_id: str, request: Request,
         raise _not_found(request)
     ScopeService.check(user, record_id=row.record_id, document_id=document_id, request=request)
     _audit(request, user, "DOCUMENT_DOWNLOADED", "document", document_id)
-    # Files live outside the web root; return a scoped pointer, never a path.
-    return {"id": row.id, "filename": row.filename, "size_bytes": row.size_bytes,
-            "note": "Binary retrieval via authorized job artifacts; path never disclosed."}
+    stored_path = row.stored_path
+    if stored_path:
+        from pathlib import Path
+        path = Path(stored_path)
+        if not path.is_absolute():
+            path = Path(__file__).resolve().parent.parent.parent.parent.parent / stored_path
+        if path.is_file():
+            from fastapi.responses import FileResponse
+            return FileResponse(
+                path,
+                media_type=row.content_type or row.mime_type or "application/octet-stream",
+                filename=row.original_filename or row.filename,
+            )
+    if row.filename:
+        from pathlib import Path
+        fallback = Path(__file__).resolve().parent.parent.parent.parent / "data" / "uploads" / row.filename
+        if fallback.is_file():
+            from fastapi.responses import FileResponse
+            return FileResponse(
+                fallback,
+                media_type=row.content_type or row.mime_type or "application/octet-stream",
+                filename=row.original_filename or row.filename,
+            )
+    raise _not_found(request)
 
 
 @router.delete("/documents/{document_id}",

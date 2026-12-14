@@ -202,8 +202,16 @@ class GeminiLiveTranslateProvider(LanguageDetectionProvider):
         Uses the installed ``google-genai`` SDK contract — no network call.
         """
         from google.genai import types  # type: ignore
+        from types import SimpleNamespace
 
-        return types.TranslationConfig(
+        translation_config = getattr(types, "TranslationConfig", None)
+        if translation_config is not None:
+            return translation_config(
+                target_language_code=target_language_code,
+                echo_target_language=echo_target_language,
+            )
+        # Some google-genai releases removed this preview-only type.
+        return SimpleNamespace(
             target_language_code=target_language_code,
             echo_target_language=echo_target_language,
         )
@@ -215,13 +223,27 @@ class GeminiLiveTranslateProvider(LanguageDetectionProvider):
     ) -> Any:
         """Build a ``LiveConnectConfig`` wiring the translation config."""
         from google.genai import types  # type: ignore
+        from types import SimpleNamespace
 
-        return types.LiveConnectConfig(
-            response_modalities=["AUDIO"],
-            translation_config=types.TranslationConfig(
+        translation_config = getattr(types, "TranslationConfig", None)
+        if translation_config is not None:
+            translation = translation_config(
                 target_language_code=target_language_code,
                 echo_target_language=echo_target_language,
-            ),
+            )
+        else:
+            translation = SimpleNamespace(
+                target_language_code=target_language_code,
+                echo_target_language=echo_target_language,
+            )
+        if hasattr(types, "LiveConnectConfig"):
+            return types.LiveConnectConfig(
+                response_modalities=["AUDIO"],
+                translation_config=translation,
+            )
+        return SimpleNamespace(
+            response_modalities=["AUDIO"],
+            translation_config=translation,
         )
 
     def detect_language(
